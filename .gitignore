@@ -1,0 +1,8 @@
+.env
+.env.*
+!.env.example
+node_modules/
+.next/
+sources/
+*.log
+.DS_Store

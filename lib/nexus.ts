@@ -1,0 +1,125 @@
+import OpenAI from "openai";
+import type { ZodType } from "zod";
+
+export type Purpose =
+  | "screenshot_read"
+  | "incident_classify"
+  | "rule_match"
+  | "terms_extract"
+  | "draft_docs"
+  | "ask"
+  | "spike";
+
+export interface CallLogEntry {
+  purpose: Purpose;
+  model: string; // from the response `model` field, never assumed
+  latency_ms: number;
+  tokens_in: number;
+  tokens_out: number;
+  tps: number;
+  est_cost_usd: number | null; // null until pricing is confirmed from a real response/docs
+  ok: boolean;
+}
+
+export const callLog: CallLogEntry[] = [];
+
+export const BASE_URL = "https://api.fireworks.ai/inference/v1";
+
+// Pricing per 1M tokens by model id. Filled from real docs/responses only (see PROGRESS.md).
+export const PRICING_USD_PER_M: Record<string, { in: number; out: number }> = {};
+
+export function makeClient(): OpenAI {
+  const apiKey = process.env.FIREWORKS_API_KEY;
+  if (!apiKey) throw new Error("FIREWORKS_API_KEY is not set");
+  const defaultHeaders: Record<string, string> = {};
+  if (process.env.ANTHROPIC_API_KEY) defaultHeaders["x-anthropic-api-key"] = process.env.ANTHROPIC_API_KEY;
+  if (process.env.OPENAI_API_KEY) defaultHeaders["x-openai-api-key"] = process.env.OPENAI_API_KEY;
+  return new OpenAI({ apiKey, baseURL: BASE_URL, defaultHeaders });
+}
+
+export interface CallArgs<T> {
+  purpose: Purpose;
+  messages: OpenAI.Chat.ChatCompletionMessageParam[];
+  schema?: ZodType<T>;
+  tools?: OpenAI.Chat.ChatCompletionTool[];
+  model?: string; // default "auto"; only override for a pinned step recorded in PROGRESS.md
+  responseFormat?: OpenAI.Chat.ChatCompletionCreateParams["response_format"];
+}
+
+export interface CallResult<T> {
+  data: T | null;
+  raw: string;
+  model: string;
+  message: OpenAI.Chat.ChatCompletionMessage | null;
+  error?: string;
+  log: CallLogEntry;
+}
+
+function estimateCost(model: string, tin: number, tout: number): number | null {
+  const p = PRICING_USD_PER_M[model];
+  return p ? (tin * p.in + tout * p.out) / 1e6 : null;
+}
+
+function stripFence(s: string): string {
+  const m = s.match(/```(?:json)?\s*([\s\S]*?)```/);
+  return (m ? m[1] : s).trim();
+}
+
+export async function callModel<T = unknown>(
+  args: CallArgs<T>,
+  client: OpenAI = makeClient(),
+): Promise<CallResult<T>> {
+  const messages = [...args.messages];
+  let last: CallResult<T> | null = null;
+
+  for (let attempt = 0; attempt < 2; attempt++) {
+    const t0 = performance.now();
+    let res: OpenAI.Chat.ChatCompletion;
+    try {
+      res = await client.chat.completions.create({
+        model: args.model ?? "auto",
+        messages,
+        tools: args.tools,
+        response_format: args.responseFormat,
+      });
+    } catch (e) {
+      const latency_ms = performance.now() - t0;
+      const log: CallLogEntry = {
+        purpose: args.purpose, model: "error", latency_ms,
+        tokens_in: 0, tokens_out: 0, tps: 0, est_cost_usd: null, ok: false,
+      };
+      callLog.push(log);
+      last = { data: null, raw: "", model: "error", message: null, error: String(e), log };
+      continue;
+    }
+    const latency_ms = performance.now() - t0;
+    const msg = res.choices[0]?.message ?? null;
+    const raw = msg?.content ?? "";
+    const tin = res.usage?.prompt_tokens ?? 0;
+    const tout = res.usage?.completion_tokens ?? 0;
+    const model = res.model;
+
+    let data: T | null = null;
+    let error: string | undefined;
+    if (args.schema && !msg?.tool_calls?.length) {
+      try {
+        data = args.schema.parse(JSON.parse(stripFence(raw)));
+      } catch (e) {
+        error = String(e);
+      }
+    }
+    const ok = !error;
+    const log: CallLogEntry = {
+      purpose: args.purpose, model, latency_ms,
+      tokens_in: tin, tokens_out: tout,
+      tps: latency_ms > 0 ? tout / (latency_ms / 1000) : 0,
+      est_cost_usd: estimateCost(model, tin, tout), ok,
+    };
+    callLog.push(log);
+    last = { data, raw, model, message: msg, error, log };
+    if (ok) return last;
+    messages.push({ role: "assistant", content: raw });
+    messages.push({ role: "user", content: `Your reply failed validation: ${error}. Reply again with valid JSON only.` });
+  }
+  return last!;
+}
