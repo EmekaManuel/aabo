@@ -20,7 +20,13 @@ await pg.locator("#how").scrollIntoViewIfNeeded(); // let the hero replay finish
 await pg.evaluate(() => window.scrollTo(0, 0));
 await pg.waitForTimeout(9500);
 await shot("01-landing");
-for (const id of ["problem", "how", "mechanism", "rules", "nexus", "trust", "start"]) await pg.locator(`#${id}`).screenshot({ path: `${out}/${tag}-sec-${id}.png` });
+for (const id of ["problem", "how", "mechanism", "rules", "nexus", "trust", "begin"]) await pg.locator(`#${id}`).screenshot({ path: `${out}/${tag}-sec-${id}.png` });
+await pg.evaluate(() => window.scrollTo(0, 0));
+await pg.getByRole("button", { name: /Start your case/ }).nth(1).click(); // the hero button opens the start modal
+await pg.getByRole("dialog").waitFor();
+await pg.waitForTimeout(400);
+await shot("01b-start-modal", false);
+await pg.keyboard.press("Escape");
 await pg.locator("footer").screenshot({ path: `${out}/${tag}-sec-footer.png` });
 if (withApp) {
   await pg.getByRole("button", { name: "Try with a sample case" }).first().click();

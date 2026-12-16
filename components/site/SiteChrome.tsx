@@ -6,6 +6,7 @@ import { fmtWhen } from "@/lib/format";
 import { Logo, LogoMark, ButtonLink, Button, Status } from "@/components/ds/primitives";
 import { ThemeToggle, CommandMenu } from "@/components/ds/chrome";
 import { useSample } from "./StartPanel";
+import { openStart } from "./StartModal";
 
 const LINKS = [["How it works", "#how"], ["Rules", "#rules"], ["Nexus", "#nexus"], ["Privacy", "#trust"], ["FAQ", "#faq"]] as const;
 
@@ -27,7 +28,7 @@ export function SiteHeader() {
               ? <ButtonLink href="/case" variant="secondary">Open your case</ButtonLink>
               : <Button variant="ghost" icon="play" onClick={sample.run} loading={sample.busy}>Try the sample</Button>}
           </span>
-          <ButtonLink href="#start" variant="primary">Start your case</ButtonLink>
+          <Button variant="primary" onClick={openStart}>Start your case</Button>
         </div>
       </div>
     </header>

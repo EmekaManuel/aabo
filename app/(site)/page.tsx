@@ -8,7 +8,7 @@ import { fmtWhen } from "@/lib/format";
 import { Icon, type IconName } from "@/components/ds/Icon";
 import { Eyebrow, Status, CodeBlock, LogoMark } from "@/components/ds/primitives";
 import { HeroWindow } from "@/components/site/HeroWindow";
-import { StartPanel } from "@/components/site/StartPanel";
+import { StartModal } from "@/components/site/StartModal";
 import { SiteHeader, SiteFooter } from "@/components/site/SiteChrome";
 import { HeroCtas } from "@/components/site/HeroCtas";
 
@@ -80,6 +80,7 @@ export default function Landing() {
   return (
     <div className="min-h-screen">
       <SiteHeader />
+      <StartModal />
 
       {/* ---------- Hero ---------- */}
       <section className="relative overflow-hidden">
@@ -92,15 +93,24 @@ export default function Landing() {
             <h1 className="t-hero mt-6 text-balance text-fg">Owe money,<br className="hidden sm:block" /> not your <span className="accent-word">dignity.</span></h1>
             <p className="t-body-lg mx-auto mt-5 max-w-xl text-fg-2">When a loan app shames you to your contacts, Aabo turns the screenshots into a dated, cited evidence pack and complaints ready to send. In seconds. Nothing is stored.</p>
             <HeroCtas />
+            <a href="#nexus" className="group mx-auto mt-7 flex w-fit max-w-full flex-wrap items-center justify-center gap-x-2.5 gap-y-1 text-[12.5px] text-fg-3 transition hover:text-fg-2">
+              <span className="inline-flex items-center gap-1.5"><span className="h-1.5 w-1.5 rounded-full bg-ok live-dot" />Powered by <span className="font-medium text-fg">Fireworks Nexus</span></span>
+              <span className="text-line-strong">·</span>
+              <span className="font-mono text-[11.5px]">model: &quot;auto&quot;</span>
+              <span className="hidden text-line-strong sm:inline">·</span>
+              <span className="hidden sm:inline">picks the model for every step</span>
+              <Icon name="arrow-right" size={12} className="transition group-hover:translate-x-0.5" />
+            </a>
           </div>
 
-          <dl className="mx-auto mt-14 grid max-w-4xl grid-cols-1 divide-y divide-line rounded-xl border border-line bg-surface sm:grid-cols-3 sm:divide-x sm:divide-y-0">
+          <dl className="mx-auto mt-14 grid max-w-5xl grid-cols-1 gap-px overflow-hidden rounded-xl border border-line bg-line sm:grid-cols-2 lg:grid-cols-4">
             {[
               [String(rules.length), "verified rules", "Each quote checked against the official text."],
               [reg.length.toLocaleString(), "lenders on the register", `FCCPC snapshot, ${humanDate(reg[0]?.snapshot_date ?? RULES_CHECKED_ON)}.`],
+              ["15.0s", "whole sample case", "38 model calls routed by Nexus Auto, up to 20 at once."],
               ["0", "files stored", "No database. One button deletes everything."],
             ].map(([v, l, s]) => (
-              <div key={l} className="px-5 py-4 text-left">
+              <div key={l} className="bg-surface px-5 py-4 text-left">
                 <dt className="flex items-baseline gap-2"><span className="font-mono text-[26px] leading-none tracking-[-0.02em] text-fg">{v}</span><span className="text-[13.5px] font-medium text-fg">{l}</span></dt>
                 <dd className="mt-1.5 text-[12.5px] text-fg-3">{s}</dd>
               </div>
@@ -285,14 +295,14 @@ log({ purpose, model: res.model, latency_ms,
       </Section>
 
       {/* ---------- 08 Start ---------- */}
-      <section id="start" className="scroll-mt-16 border-t border-line">
+      <section id="begin" className="border-t border-line">
         <div className="relative mx-auto max-w-[1200px] px-4 py-20 sm:px-6 sm:py-28">
           <div className="mx-auto max-w-2xl text-center">
             <span className="mx-auto grid h-11 w-11 place-items-center rounded-xl border border-line bg-surface text-fg"><LogoMark size={24} /></span>
             <h2 className="t-display mt-5 text-fg">Start your <span className="accent-word">case.</span></h2>
             <p className="t-body-lg mt-3 text-fg-2">Free. About a minute of your time. Harassment is not your fault, and you don&apos;t have to deal with it alone.</p>
+            <HeroCtas keys={false} />
           </div>
-          <div className="mx-auto mt-10 max-w-[1040px]"><StartPanel /></div>
         </div>
       </section>
 

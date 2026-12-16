@@ -53,7 +53,7 @@ export function CommandMenu({ extra = [] }: { extra?: Item[] }) {
 
   const go = (href: string) => () => router.push(href);
   const base: Item[] = [
-    { id: "start", label: "Start a case", group: "Go to", icon: "upload", run: go("/#start") },
+    { id: "start", label: "Start a case", group: "Go to", icon: "upload", run: () => { if (location.pathname === "/") window.dispatchEvent(new Event("aabo-start")); else router.push("/#start"); } },
     { id: "run", label: "Reading", group: "Go to", icon: "image", run: go("/run") },
     { id: "case", label: "Case overview", group: "Go to", icon: "layers", run: go("/case") },
     { id: "timeline", label: "Timeline", group: "Go to", icon: "timeline", run: go("/timeline") },

@@ -12,7 +12,7 @@ export function useSample() {
   return { busy, run };
 }
 
-export function StartPanel() {
+export function StartPanel({ bare = false }: { bare?: boolean }) {
   const app = useApp();
   const router = useRouter();
   const fileRef = useRef<HTMLInputElement>(null);
@@ -25,7 +25,7 @@ export function StartPanel() {
   const go = () => { start(); router.push("/run"); };
 
   return (
-    <div className="panel overflow-hidden !rounded-[20px] p-0">
+    <div className={bare ? "overflow-hidden" : "panel overflow-hidden !rounded-[20px] p-0"}>
       <div className="grid lg:grid-cols-[1.25fr_1fr]">
         <div className="border-line p-5 sm:p-7 lg:border-r">
           <Eyebrow>Step 1 · Screenshots</Eyebrow>

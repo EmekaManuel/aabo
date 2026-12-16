@@ -91,7 +91,33 @@ export function HeroWindow() {
           )}
         </div>
       </div>
+      <NexusStrip calls={lit + (showResult ? 5 : 0)} total={FILES.length + 5} done={showResult} />
       <div className="border-t border-line px-4 py-2 font-mono text-[11px] text-fg-3">Replay of a measured run · sample case, fictional lender · 16 Dec 2026</div>
+    </div>
+  );
+}
+
+/** Which model Fireworks Nexus Auto picked for each call, as logged in the measured run (37 calls to one model, 1 to another). */
+const MODEL_A = "deepseek-v4p1-flash-1214-ultrafast";
+const MODEL_B = "glm-5p3-flash";
+function NexusStrip({ calls, total, done }: { calls: number; total: number; done: boolean }) {
+  const last = done ? "Match rules" : calls > 0 ? `Read screenshot ${calls}` : "waiting";
+  return (
+    <div className="flex flex-col gap-2 border-t border-line bg-surface-2/40 px-4 py-3 sm:flex-row sm:items-center sm:gap-4">
+      <div className="flex shrink-0 items-center gap-2">
+        <span className={`h-1.5 w-1.5 rounded-full bg-ok ${done ? "" : "live-dot"}`} />
+        <span className="text-[12.5px] font-medium text-fg">Fireworks Nexus</span>
+        <span className="rounded border border-line bg-surface px-1.5 font-mono text-[11px] text-fg-2">model: &quot;auto&quot;</span>
+      </div>
+      <div className="min-w-0 flex-1 truncate font-mono text-[11.5px] text-fg-3" aria-live="off">
+        {done
+          ? <><span className="text-fg-2">{MODEL_A}</span> ×37 · <span className="text-fg-2">{MODEL_B}</span> ×1</>
+          : <>{last} <span className="text-line-strong">→</span> <span className="text-fg-2">{calls > 0 ? MODEL_A : "…"}</span></>}
+      </div>
+      <div className="flex shrink-0 items-center gap-2.5 font-mono text-[11.5px] text-fg-3">
+        <span className="relative h-1 w-20 overflow-hidden rounded-full bg-line"><span className="absolute inset-y-0 left-0 rounded-full bg-ok transition-[width] duration-300" style={{ width: `${(calls / total) * 100}%` }} /></span>
+        <span className="tabular-nums text-fg-2">{calls}/{total} calls</span>
+      </div>
     </div>
   );
 }
