@@ -6,6 +6,15 @@
 - Prompt 1 Part A (Nexus spike): DONE 2026-12-16 (raw results in `fixtures/spike/results.json`, script `scripts/spike.mts [json|images|tools|routing|conc|pdf]`). `.env` holds `NEXUS_API_KEY`; `lib/nexus.ts` accepts it as the Fireworks key. Anthropic/OpenAI headers are only sent if `USE_CLOSED_MODELS=1`.
 - Prompt 1 Part B (legal sources): partly done, see below.
 
+## Prompt 2 (2026-12-16): scaffold, rules, register, calculators: DONE
+- Next 16 (App Router, TS strict), Tailwind 4 with design tokens (light/dark) and Inter + Fraunces, vitest. `pnpm build` and `pnpm test` pass (45 tests: rules 4, cost 5, deadlines 5, register 19, timeline 12).
+- Pricing table in `lib/nexus.ts` filled from fireworks.ai/pricing (Standard tier): DeepSeek V4.1 Flash $0.30/$1.20, GLM 5.3 $1.40/$4.40 per 1M tokens in/out, matched by id prefix. APPROXIMATE: Auto returns ids like `deepseek-v4p1-flash-1214-ultrafast` that the page does not list, and Nexus Auto has no published per-token price (Nexus is sold as a plan).
+- **Rules: every rule in rules.json still has empty verified_by/verified_on on disk, so `lib/rules.ts` currently loads ZERO rules.** (User said they verified them; the fields need to be saved in the file.) Loader also excludes rules with empty url (constitution-37) or quote over 40 words.
+- Register: matches company and app names (apps split on , ; / and). Beyond the CLAUDE.md wording I added a fourth result `other_list` for watchlist, delisted and CBN-waiver matches, with factual wording ("X appears on the FCCPC watchlist as of <date>."), because reporting a CBN-licensed bank as "not found" would be wrong. Needs your decision on the wording.
+- Cost: instalments are summed and measured to the final due date (stated on screen as a simplification). Inputs must give received > 0, repay > received, days > 0. `compoundAnnual` can be astronomically large for short loans; the UI should cap how it is shown.
+- Deadlines: Reg 22(d) gives resolve by +24h, at most +48h. Guidelines give +48h first response, +14 days full resolution. Earliest FCCPC escalation: +48h under the Regulations, +14 days under Guidelines para 45; `conservative` is the later one. **Decision needed for Prompt 6: which date disables the escalation letter** (I suggest the conservative one).
+- Timeline: datetimes are parsed as wall-clock time with no time zone (dd/mm/yyyy assumed). "Today 10:52 PM" cannot be dated, so such events count as undated. Dedupe follows CLAUDE.md exactly (same image hash; same sender, text similarity ≥ 0.9, within 2 minutes), so the same message forwarded by two different contacts is NOT deduped yet; Prompt 4's test case will show whether the rule needs widening. Added optional `recipient` to the reading type so distinct contacts can be counted; screenshot_read must extract it in Prompt 3.
+
 ## Measured numbers
 All with model `auto` on https://api.fireworks.ai/inference/v1.
 1. Text: served by `deepseek-v4p1-flash-1214-ultrafast` (p50 ~1.6s for a short call).
@@ -58,6 +67,6 @@ Quotes below were machine-checked as verbatim substrings of the extracted offici
 Verdict: **GO WITH CHANGES** (legal side: rules unverified, see above; Nexus side: works, but cost table is missing and routing variety for the Routing panel is low).
 
 ## Next
-1. Fill the pricing table in `lib/nexus.ts` from the Fireworks docs for the models seen.
+1. Save the rule verification fields in rules/rules.json (see above).
 2. Human verifies rules and fills verified_by / verified_on.
 3. Pick a new fictional lender name.

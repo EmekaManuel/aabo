@@ -1,0 +1,23 @@
+@import "tailwindcss";
+
+/* Design tokens from CLAUDE.md "Design". Light by default, dark by system preference. */
+:root {
+  --bg: #f7f5f0;
+  --fg: #1b1d1c;
+  --accent: #1f6b4f;
+  --warn: #b7791f;
+  --severe: #b23a30;
+}
+@media (prefers-color-scheme: dark) {
+  :root { --bg: #121413; --fg: #eef0ec; }
+}
+@theme inline {
+  --color-bg: var(--bg);
+  --color-fg: var(--fg);
+  --color-accent: var(--accent);
+  --color-warn: var(--warn);
+  --color-severe: var(--severe);
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  --font-serif: var(--font-fraunces), ui-serif, Georgia, serif;
+}
+body { background: var(--bg); color: var(--fg); font-family: var(--font-sans); font-variant-numeric: tabular-nums; }

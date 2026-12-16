@@ -26,7 +26,14 @@ export const callLog: CallLogEntry[] = [];
 export const BASE_URL = "https://api.fireworks.ai/inference/v1";
 
 // Pricing per 1M tokens by model id. Filled from real docs/responses only (see PROGRESS.md).
-export const PRICING_USD_PER_M: Record<string, { in: number; out: number }> = {};
+// Source: fireworks.ai/pricing, Standard tier, checked 2026-12-16. Matched by model-id prefix.
+// APPROXIMATE: the page lists display names ("DeepSeek V4.1 Flash", "GLM 5.3"), not the exact ids
+// returned by Nexus Auto (e.g. "deepseek-v4p1-flash-1214-ultrafast"), and it publishes no Nexus Auto price.
+export const PRICING_USD_PER_M: Record<string, { in: number; out: number }> = {
+  "deepseek-v4p1-flash": { in: 0.3, out: 1.2 },
+  "glm-5p3-flash": { in: 0.15, out: 0.5 },
+  "glm-5p3": { in: 1.4, out: 4.4 },
+};
 
 export function makeClient(): OpenAI {
   const apiKey = process.env.FIREWORKS_API_KEY ?? process.env.NEXUS_API_KEY;
@@ -58,7 +65,8 @@ export interface CallResult<T> {
 }
 
 function estimateCost(model: string, tin: number, tout: number): number | null {
-  const p = PRICING_USD_PER_M[model];
+  const key = Object.keys(PRICING_USD_PER_M).filter((k) => model.startsWith(k)).sort((a, b) => b.length - a.length)[0];
+  const p = key ? PRICING_USD_PER_M[key] : undefined;
   return p ? (tin * p.in + tout * p.out) / 1e6 : null;
 }
 
