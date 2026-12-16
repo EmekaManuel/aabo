@@ -1,0 +1,11 @@
+.env
+.env.*
+!.env.example
+sources/
+fixtures/screens/
+fixtures/spike/
+.next/
+node_modules/
+CLAUDE (1).md
+AGENTS.md
+tsconfig.tsbuildinfo

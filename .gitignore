@@ -11,3 +11,5 @@ tsconfig.tsbuildinfo
 fixtures/sample-case/last-run.json
 fixtures/sample-case/last-agreement.json
 fixtures/sample-case/last-failure.json
+.vercel
+.env*
