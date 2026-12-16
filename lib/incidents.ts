@@ -28,3 +28,23 @@ export function buildIncidents(events: TimelineEvent[]): IncidentInput[] {
   }
   return out.sort((a, b) => (a.at && b.at ? a.at.localeCompare(b.at) : a.at ? -1 : b.at ? 1 : 0));
 }
+
+/** Which screenshots back each incident (including duplicate screenshots of the same thing). */
+export function incidentSources(
+  events: TimelineEvent[],
+  duplicates: { id: string; duplicateOf: string }[],
+  extra: Record<string, string[]> = {},
+): Record<string, string[]> {
+  const out: Record<string, Set<string>> = {};
+  const add = (id: string, src: string) => { (out[id] ??= new Set()).add(src); };
+  for (const e of events) {
+    if (e.type === "message") add(e.id, e.sourceId);
+    else add(`call:${key(e.sender)}:${e.at ? e.at.slice(0, 10) : "undated"}`, e.sourceId);
+  }
+  for (const [id, srcs] of Object.entries(extra)) srcs.forEach((s) => add(id, s));
+  for (const d of duplicates) {
+    const kept = d.duplicateOf.split(":")[0], dup = d.id.split(":")[0];
+    for (const id of Object.keys(out)) if (out[id].has(kept)) add(id, dup);
+  }
+  return Object.fromEntries(Object.entries(out).map(([k, v]) => [k, [...v]]));
+}

@@ -108,6 +108,16 @@ describe("pipeline (mocked API)", () => {
     expect(sizes).toEqual([3, 1]);
     expect(r.unclassified).toEqual([]);
   });
+  it("maps incidents to their screenshots, including duplicates, and reuses cached reads", async () => {
+    const m = mockPost(); const cache = new Map();
+    const a2 = { ...img("a2"), dataUrl: "data:image/png;base64,a" };
+    const r = await runPipeline([img("a"), a2, img("c")], {}, { post: m.post, readCache: cache });
+    expect(r.sources["a:m"].sort()).toEqual(["a", "a2"]);
+    expect(Object.values(r.sources).flat()).toContain("c");
+    const before = m.calls.filter((c) => c === "/api/read").length;
+    await runPipeline([img("a"), a2, img("c")], {}, { post: m.post, readCache: cache });
+    expect(m.calls.filter((c) => c === "/api/read").length).toBe(before); // all served from cache
+  });
   it("summarises routing per purpose", async () => {
     const m = mockPost();
     const r = await runPipeline([img("a"), img("b")], {}, { post: m.post });

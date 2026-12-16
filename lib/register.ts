@@ -39,6 +39,13 @@ export function normaliseName(s: string, isApp = false): string {
   return words.join(" ");
 }
 
+const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+/** "2026-12-16" -> "16 Dec 2026"; anything else is returned unchanged. */
+export function humanDate(iso: string): string {
+  const m = iso.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+  return m ? `${+m[3]} ${MONTHS[+m[2] - 1]} ${m[1]}` : iso;
+}
+
 export type RegisterResult =
   | { kind: "listed"; approval: "full" | "conditional"; matched: string; company: string; score: number; message: string }
   | { kind: "possible"; matched: string; company: string; score: number; message: string }
@@ -46,7 +53,7 @@ export type RegisterResult =
   | { kind: "not_found"; message: string };
 
 export function checkRegister(rows: RegisterRow[], query: { app?: string; company?: string }, snapshotDate?: string): RegisterResult {
-  const date = snapshotDate ?? rows[0]?.snapshot_date ?? "unknown date";
+  const date = humanDate(snapshotDate ?? rows[0]?.snapshot_date ?? "unknown date");
   const qs = [
     ...(query.app ? [{ n: normaliseName(query.app, true), app: true }] : []),
     ...(query.company ? [{ n: normaliseName(query.company), app: false }] : []),
@@ -71,8 +78,8 @@ export function checkRegister(rows: RegisterRow[], query: { app?: string; compan
   return { kind: "other_list", list: s, matched: best.name, company, score: best.score, message: `${best.name} appears ${label} as of ${date}.` };
 }
 
-/** Server-only helper. */
-export async function loadRegisterFromDisk(path = "data/register.csv") {
-  const { readFile } = await import("node:fs/promises");
-  return parseRegister(await readFile(path, "utf8"));
+/** Server-only helper. The path is statically scoped to data/ so only that file is traced into the deployment. */
+export async function loadRegisterFromDisk() {
+  const [{ readFile }, { join }] = await Promise.all([import("node:fs/promises"), import("node:path")]);
+  return parseRegister(await readFile(join(process.cwd(), "data", "register.csv"), "utf8"));
 }

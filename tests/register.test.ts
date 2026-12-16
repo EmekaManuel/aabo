@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
 import { readFileSync } from "node:fs";
-import { checkRegister, normaliseName, parseCsv, parseRegister, type RegisterRow } from "../lib/register";
+import { checkRegister, humanDate, normaliseName, parseCsv, parseRegister, type RegisterRow } from "../lib/register";
 
 const D = "2026-12-16";
 const row = (company: string, apps: string[], status: RegisterRow["status"] = "full"): RegisterRow => ({ company, apps, status, source_url: "u", snapshot_date: D });
@@ -43,11 +43,11 @@ describe("register matching", () => {
   it("9 not present", () => {
     const r = checkRegister(rows, { app: "Totally Different", company: "Nobody Ltd" });
     expect(r.kind).toBe("not_found");
-    expect(r.message).toBe("Not found on the FCCPC register as of 2026-12-16. The FCCPC advises caution with lenders not on its current list.");
+    expect(r.message).toBe("Not found on the FCCPC register as of 16 Dec 2026. The FCCPC advises caution with lenders not on its current list.");
   });
   it("10 empty query is not found", () => expect(checkRegister(rows, {}).kind).toBe("not_found"));
   it("11 listed wording", () =>
-    expect(checkRegister(rows, { company: "Carbon Microfinance Bank" }).message).toBe("Listed on the FCCPC register (full approval) as of 2026-12-16"));
+    expect(checkRegister(rows, { company: "Carbon Microfinance Bank" }).message).toBe("Listed on the FCCPC register (full approval) as of 16 Dec 2026"));
   it("12 watchlist app is reported factually, not as listed", () => {
     const r = checkRegister(rows, { app: "Cashlawn" });
     expect(r.kind).toBe("other_list");
@@ -64,6 +64,14 @@ describe("register matching", () => {
   });
   it("16 never says illegal or criminal", () => {
     for (const q of [{ app: "Nope" }, { app: "Cashlawn" }, { app: "Kashot" }]) expect(checkRegister(rows, q).message).not.toMatch(/illegal|criminal/i);
+  });
+});
+
+describe("humanDate", () => {
+  it("formats ISO dates and leaves other text alone", () => {
+    expect(humanDate("2026-12-16")).toBe("16 Dec 2026");
+    expect(humanDate("2026-01-05")).toBe("5 Jan 2026");
+    expect(humanDate("unknown date")).toBe("unknown date");
   });
 });
 

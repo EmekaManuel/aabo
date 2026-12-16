@@ -1,7 +1,7 @@
 import type { CallLogEntry } from "./nexus";
 import type { PreparedImage } from "./browser-image";
 import { buildTimeline, computeCounts, parseWallTime, type Counts, type Duplicate, type NumberRepair, type Reading, type TimelineEvent } from "./timeline";
-import { buildIncidents } from "./incidents";
+import { buildIncidents, incidentSources } from "./incidents";
 import { trueCost, daysBetween, type CostResult } from "./cost";
 import type { ClassifyItem, IncidentInput, RuleMatch, ScreenshotRead, Terms } from "./schemas";
 import type { RegisterResult } from "./register";
@@ -12,6 +12,8 @@ export interface Deps {
   /** POST JSON to one of our API routes and return the parsed body. Throws on network errors. */
   post: (path: string, body: unknown) => Promise<any>;
   concurrency?: number;
+  /** Reads that already succeeded (by image id). Used so a retry only redoes what failed. */
+  readCache?: Map<string, ScreenshotRead>;
   /** Defaults to the verified rule library. */
   isKnownRule?: (id: string) => boolean;
   onEvent?: (e: PipelineEvent) => void;
@@ -32,6 +34,8 @@ export interface CaseResult {
   /** Phone numbers that were corrected because a digit looked dropped or added. Show these to the user. */
   numberRepairs: NumberRepair[];
   incidents: Incident[];
+  /** incident id -> screenshot ids that show it */
+  sources: Record<string, string[]>;
   unclassified: string[];
   counts: Counts;
   matches: RuleMatch[];
@@ -76,7 +80,9 @@ export async function runPipeline(images: PreparedImage[], form: CaseForm, deps:
   const failures: ReadFailure[] = [];
   const readings: Reading[] = [];
   await pool(deps.concurrency ?? 12, images.map((img) => async () => {
-    const r = await call("/api/read", { image: img.dataUrl });
+    const cached = deps.readCache?.get(img.id);
+    const r = cached ? { ok: true, data: cached } : await call("/api/read", { image: img.dataUrl });
+    if (r.ok && r.data) deps.readCache?.set(img.id, r.data);
     done++;
     if (r.ok && r.data) {
       const d = r.data as ScreenshotRead;
@@ -96,9 +102,10 @@ export async function runPipeline(images: PreparedImage[], form: CaseForm, deps:
   const counts = computeCounts(events);
   const permissionIncidents: IncidentInput[] = readings.filter((r) => r.kind === "permission_screen").map((r) => ({
     id: `${r.id}:perm`, type: "permission_screen", sender: null, at: null, to_contact: null,
-    text: `App permission screen. Visible text: ${(r.text ?? "").slice(0, 400)}`,
+    text: r.text?.trim() ? `App permission screen. Visible text: ${r.text.slice(0, 400)}` : "App permission screen (its text could not be read).",
   }));
   const incidentInputs = [...buildIncidents(events), ...permissionIncidents];
+  const sources = incidentSources(events, duplicates, Object.fromEntries(permissionIncidents.map((p) => [p.id, [p.id.split(":")[0]]])));
 
   // Terms extraction runs alongside classification: independent inputs.
   const offer = readings.filter((r) => r.kind === "loan_offer").sort((a, b) => b.confidence - a.confidence)[0];
@@ -148,7 +155,7 @@ export async function runPipeline(images: PreparedImage[], form: CaseForm, deps:
     caseRules.push({ rule_id: "deon-25-4", reason: "The lender was not found on the FCCPC register snapshot. The Regulations say a digital lender must be registered and licensed by the Commission, so check the lender's status with the FCCPC." });
   emit({ type: "stage", stage: "done" });
   return {
-    readings, failures, events, duplicates, numberRepairs, incidents, unclassified, counts, matches, droppedMatches, caseRules,
+    readings, failures, events, duplicates, numberRepairs, incidents, sources, unclassified, counts, matches, droppedMatches, caseRules,
     register: reg?.ok ? reg.data : null, terms, cost, elapsedMs: now() - t0, logs,
   };
 }

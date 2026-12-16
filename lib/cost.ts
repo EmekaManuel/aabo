@@ -13,7 +13,7 @@ export type CostResult =
   | { ok: false; reason: string };
 
 const ngn = (n: number) => "₦" + Math.round(n).toLocaleString("en-NG");
-const pct = (n: number, d = 1) => (n * 100).toLocaleString("en-NG", { maximumFractionDigits: d }) + "%";
+const pct = (n: number, d = 1) => (n * 100 >= 1_000_000 ? "over 1,000,000%" : (n * 100).toLocaleString("en-NG", { maximumFractionDigits: d }) + "%");
 
 export function daysBetween(fromISO: string, toISO: string): number {
   const f = Date.parse(fromISO.slice(0, 10) + "T00:00:00Z"), t = Date.parse(toISO.slice(0, 10) + "T00:00:00Z");
