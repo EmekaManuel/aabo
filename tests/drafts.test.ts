@@ -119,3 +119,11 @@ describe("facts and requirements", () => {
     expect(REQUIRED.lender(new Set())).not.toContain("CITE:deon-22");
   });
 });
+
+import { citation } from "../lib/drafts";
+describe("citation", () => {
+  it("does not repeat a section the source already names", () => {
+    expect(citation({ source: "DEON Consumer Lending Regulations 2025, Schedule 1 Form 001 (item 15)", section: "Schedule 1, Form 001, item 15" })).toBe("DEON Consumer Lending Regulations 2025, Schedule 1 Form 001 (item 15)");
+    expect(citation({ source: "DEON Consumer Lending Regulations 2025", section: "Reg. 22(d)" })).toBe("DEON Consumer Lending Regulations 2025, Reg. 22(d)");
+  });
+});

@@ -28,6 +28,11 @@ export const PLACEHOLDER_DOC: Record<string, string> = {
   EVIDENCE_NOTE: "a sentence saying an evidence pack with screenshots is attached",
 };
 
+/** "Source, section", unless the source already names the section (e.g. the Form 001 rule), so nothing is printed twice. */
+export function citation(r: Pick<Rule, "source" | "section">): string {
+  const norm = (x: string) => x.toLowerCase().replace(/[^a-z0-9]/g, "");
+  return /form 001/i.test(r.source) || norm(r.source).includes(norm(r.section)) ? r.source : `${r.source}, ${r.section}`;
+}
 export function citeKey(id: string) { return `CITE:${id}`; }
 export function quoteKey(id: string) { return `QUOTE:${id}`; }
 
@@ -54,7 +59,7 @@ export function buildValues(ctx: DraftContext): Record<string, string> {
   if (v.register) val.REGISTER_STATEMENT = v.register.message;
   val.COMPLAINT_DATE = form.complainedOn ? fmtWhen(form.complainedOn) : "[the date you complained to the lender]";
   if (v.complaint) val.ESCALATION_DATE = fmtDate(v.complaint.earliestEscalation.conservative);
-  for (const r of rules) { val[citeKey(r.id)] = `${r.source}, ${r.section}`; val[quoteKey(r.id)] = r.quote; }
+  for (const r of rules) { val[citeKey(r.id)] = citation(r); val[quoteKey(r.id)] = r.quote; }
   return val;
 }
 

@@ -1,0 +1,47 @@
+/* GENERATED from design/tokens.json by scripts/tokens.mts. Do not edit by hand. */
+:root, [data-theme="dark"] {
+  --bg: #0A0B0B;
+  --surface: #111312;
+  --surface-2: #181B1A;
+  --line: #232725;
+  --line-strong: #61676A;
+  --fg: #EDEFEB;
+  --fg-2: #A9B0AC;
+  --fg-3: #8A918D;
+  --ink: #EDEFEB;
+  --ink-fg: #0A0B0B;
+  --ok: #2F9E6D;
+  --ok-soft: #0F271D;
+  --ok-ink: #5BD69B;
+  --warn: #C98A2B;
+  --warn-soft: #2A1F0E;
+  --warn-ink: #EDB35A;
+  --severe: #D2574B;
+  --severe-soft: #2C1412;
+  --severe-ink: #F58C80;
+  --focus: #5BD69B;
+  color-scheme: dark;
+}
+[data-theme="light"] {
+  --bg: #F7F5F0;
+  --surface: #FDFCF9;
+  --surface-2: #F0EDE6;
+  --line: #E3DFD5;
+  --line-strong: #8E897D;
+  --fg: #1B1D1C;
+  --fg-2: #4B504D;
+  --fg-3: #656A66;
+  --ink: #1B1D1C;
+  --ink-fg: #F7F5F0;
+  --ok: #1F6B4F;
+  --ok-soft: #E2EFE7;
+  --ok-ink: #1A5E45;
+  --warn: #B7791F;
+  --warn-soft: #F6EBD6;
+  --warn-ink: #7F520F;
+  --severe: #B23A30;
+  --severe-soft: #F6E1DD;
+  --severe-ink: #9E3329;
+  --focus: #1A5E45;
+  color-scheme: light;
+}

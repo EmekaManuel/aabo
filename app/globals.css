@@ -1,23 +1,90 @@
 @import "tailwindcss";
+@import "./tokens.css";
 
-/* Design tokens from CLAUDE.md "Design". Light by default, dark by system preference. */
-:root {
-  --bg: #f7f5f0;
-  --fg: #1b1d1c;
-  --accent: #1f6b4f;
-  --warn: #b7791f;
-  --severe: #b23a30;
-}
-@media (prefers-color-scheme: dark) {
-  :root { --bg: #121413; --fg: #eef0ec; }
-}
+/* Tailwind names for the tokens in design/tokens.json. Colour means something: ok / warn / severe are never decoration. */
 @theme inline {
   --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-surface-2: var(--surface-2);
+  --color-line: var(--line);
+  --color-line-strong: var(--line-strong);
   --color-fg: var(--fg);
-  --color-accent: var(--accent);
+  --color-fg-2: var(--fg-2);
+  --color-fg-3: var(--fg-3);
+  --color-ink: var(--ink);
+  --color-ink-fg: var(--ink-fg);
+  --color-ok: var(--ok);
+  --color-ok-soft: var(--ok-soft);
+  --color-ok-ink: var(--ok-ink);
   --color-warn: var(--warn);
+  --color-warn-soft: var(--warn-soft);
+  --color-warn-ink: var(--warn-ink);
   --color-severe: var(--severe);
-  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
-  --font-serif: var(--font-fraunces), ui-serif, Georgia, serif;
+  --color-severe-soft: var(--severe-soft);
+  --color-severe-ink: var(--severe-ink);
+  --color-focus: var(--focus);
+  /* legacy aliases so nothing renders unstyled */
+  --color-accent: var(--ok-ink);
+  --font-sans: var(--font-geist), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-geist-mono), ui-monospace, SFMono-Regular, Menlo, monospace;
+  --font-serif: var(--font-instrument), ui-serif, Georgia, serif;
+  --radius-sm: 4px;
+  --radius-md: 6px;
+  --radius-lg: 12px;
+  --radius-xl: 20px;
 }
-body { background: var(--bg); color: var(--fg); font-family: var(--font-sans); font-variant-numeric: tabular-nums; }
+
+html { background: var(--bg); }
+body {
+  background: var(--bg); color: var(--fg);
+  font-family: var(--font-sans); font-size: 14px; line-height: 1.6;
+  font-feature-settings: "ss01", "cv11"; font-variant-numeric: tabular-nums;
+  -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility;
+}
+::selection { background: color-mix(in oklab, var(--ok) 35%, transparent); }
+:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; border-radius: 4px; }
+/* text inputs show focus on themselves (.field) or on their container (:focus-within), never a second offset ring */
+input:focus-visible, textarea:focus-visible, select:focus-visible { outline: none; }
+.focus-ring:focus-within { border-color: var(--focus) !important; box-shadow: 0 0 0 3px color-mix(in oklab, var(--focus) 25%, transparent); }
+
+/* type styles (design/tokens.json "type") */
+.t-hero { font-size: 44px; line-height: 1.02; font-weight: 500; letter-spacing: -0.035em; }
+@media (min-width: 768px) { .t-hero { font-size: 72px; line-height: 1; } }
+.t-display { font-size: 34px; line-height: 1.08; font-weight: 500; letter-spacing: -0.03em; }
+@media (min-width: 768px) { .t-display { font-size: 48px; line-height: 1.05; } }
+.t-title-lg { font-size: 26px; line-height: 1.15; font-weight: 500; letter-spacing: -0.02em; }
+@media (min-width: 768px) { .t-title-lg { font-size: 30px; } }
+.t-title { font-size: 18px; line-height: 1.3; font-weight: 500; letter-spacing: -0.01em; }
+@media (min-width: 768px) { .t-title { font-size: 20px; } }
+.t-body-lg { font-size: 17px; line-height: 1.55; }
+.t-body-sm { font-size: 13px; line-height: 1.5; }
+.t-label { font-size: 13px; line-height: 1.4; font-weight: 500; }
+.t-eyebrow { font-family: var(--font-mono); font-size: 11px; line-height: 1.4; font-weight: 500; letter-spacing: 0.08em; text-transform: uppercase; color: var(--fg-3); }
+.t-mono { font-family: var(--font-mono); font-size: 13px; }
+.t-stat { font-size: 40px; line-height: 1; font-weight: 500; letter-spacing: -0.03em; font-variant-numeric: tabular-nums; }
+.accent-word { font-family: var(--font-serif); font-style: italic; font-weight: 400; letter-spacing: -0.01em; }
+
+/* panels: hairline + faint inner highlight, no drop shadows */
+.panel { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; box-shadow: inset 0 1px 0 0 rgb(255 255 255 / 0.035); }
+[data-theme="light"] .panel { box-shadow: inset 0 1px 0 0 rgb(255 255 255 / 0.7); }
+.well { background: var(--surface-2); border: 1px solid var(--line); border-radius: 6px; }
+.field {
+  width: 100%; height: 36px; padding: 0 10px; border-radius: 6px; font-size: 14px;
+  background: var(--bg); color: var(--fg); border: 1px solid var(--line-strong);
+  transition: border-color .15s, box-shadow .15s;
+}
+textarea.field { height: auto; padding: 10px; line-height: 1.6; }
+.field::placeholder { color: var(--fg-3); }
+.field:focus { outline: none; border-color: var(--focus); box-shadow: 0 0 0 3px color-mix(in oklab, var(--focus) 25%, transparent); }
+input[type="date"].field, input[type="datetime-local"].field { color-scheme: inherit; }
+
+/* motif: the record line, a faint dotted rule */
+.rule-dots { background-image: radial-gradient(circle, var(--line) 1px, transparent 1.2px); background-size: 12px 12px; }
+
+@keyframes lit { from { background: var(--surface-2); } to { background: var(--ok-soft); } }
+@keyframes rise { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+.rise { animation: rise .5s cubic-bezier(.2,.7,.2,1) both; }
+@keyframes pulse-dot { 0%, 100% { opacity: 1; } 50% { opacity: .35; } }
+.live-dot { animation: pulse-dot 1.4s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; } }
+html { scroll-behavior: smooth; }
