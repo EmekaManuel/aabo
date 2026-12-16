@@ -172,6 +172,14 @@ Boss, complain, sue for ₦5m (no rule), just not pay (owe line kept), message c
 - Note: after the route move, a dev server started earlier must be restarted (`rm -rf .next/dev` if a route 404s).
 - Tests: 141 passed, 9 skipped (e2e).
 
+## Four additions (16 Dec)
+- **WhatsApp chat import** (`lib/whatsapp.ts`): Android and iOS export formats, day/month order detected per chat, continuation lines, system and media lines skipped, missed calls become call entries. The user picks the agent; only their lines become readings (code, no model read). Chat lines never dedupe against each other. Photos in the zip are read as screenshots. Sample: `scripts/make-chat-sample.mts` -> `public/sample-case/whatsapp-sample.zip` (215 lines, 185 from the agent). Browser run: 137 incidents, 9.7 to 14.0 s. Classify runs 12 batches at once and match 6 when a case has many incidents.
+- **Ask in Pidgin, Yoruba, Igbo, Hausa** (`lib/prompts/ask.ts`, `lib/ask.ts`): answer plus `answer_en`; code checks both (forbidden words, numbers) plus a short list of local labels. Fixed safety lines stay in English. Real calls: 7 of 7 good (`scripts/ask-lang-try.mts`). Translations not checked by native speakers.
+- **Tamper-evident pack** (`lib/fingerprint.ts`, `/verify`): fingerprint = SHA-256 of sorted file hashes, printed on the cover and stored in the PDF Keywords (plain text). `/verify` reads it back, hashes dropped files in the browser, reports match / not in pack / not checked.
+- **Calendar reminders** (`lib/ics.ts`): 3 all-day events (Reg. 22(d) 24h and 48h, earliest FCCPC escalation), stable UIDs, RFC 5545 folding.
+- Icon names are now type-checked (a missing icon rendered blank before).
+- Tests: 167 passed, 9 skipped (e2e).
+
 ## Not done yet
 - Observed once: "Sort incidents" p50 52 s in the routing panel while the whole case took 17 s. Not investigated.
 - No consenting real case available (item 4).

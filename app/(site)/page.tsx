@@ -12,7 +12,7 @@ import { StartModal } from "@/components/site/StartModal";
 import { SiteHeader, SiteFooter } from "@/components/site/SiteChrome";
 import { HeroCtas } from "@/components/site/HeroCtas";
 
-const REGISTER_URL = "https://fccpc.gov.ng/registration-of-digital-money-lenders/approvals-of-dmls/";
+import { siteSources, REGISTER_URL } from "@/lib/sources";
 
 function Section({ id, n, eyebrow, title, lead, children }: { id: string; n: string; eyebrow: string; title: ReactNode; lead?: ReactNode; children: ReactNode }) {
   return (
@@ -64,6 +64,9 @@ const FAQ: [string, ReactNode][] = [
   ["Will Aabo help me stop paying the loan?", <>No. {OWE_LINE} Aabo is about how you are being treated, not about the debt. Ask Aabo will say this every time.</>],
   ["Where do my screenshots go?", <>They open in your browser and are sent one at a time to our server, which passes them to Fireworks to be read. Nothing is written to a database or disk, and server logs hold only timings and token counts, never content. Press “Delete everything” or close the tab and it is gone.</>],
   ["What if my lender is on the FCCPC register?", <>The rules on collection still apply to listed lenders. Aabo states the register result in plain words: “Listed”, “Possible match”, or “Not found on the FCCPC register as of {humanDate(RULES_CHECKED_ON)}”. It never labels the lender; the regulators decide.</>],
+  ["Can I use the recovery agent's WhatsApp chat?", <>Yes. In WhatsApp, open the chat, tap Export chat, and add the .zip. Code reads it in your browser, you choose which person is the agent, and only their messages and missed calls go into your case. Photos inside the export are read like screenshots.</>],
+  ["Can I ask in Pidgin, Yoruba, Igbo or Hausa?", <>Yes. Ask Aabo answers in the language you choose, and also writes the same answer in English. Code checks the English copy for invented rules, numbers and labels for the lender, and you can open it under every answer. The translations are written by a model and have not been checked by a native speaker.</>],
+  ["How does someone know the evidence wasn't edited?", <>Every evidence pack carries a fingerprint of the original files on its cover. Anyone can drop the PDF and the originals into <a className="underline decoration-line-strong underline-offset-2" href="/verify">Check an evidence pack</a>; it runs in the browser and shows which files match. It proves the files weren&apos;t changed after the pack was made, not when the screenshots were taken.</>],
   ["What can't Aabo do yet?", <>It can&apos;t read HEIC photos in most browsers (save them as PNG or JPEG). It reads what is visible, so a blurry screenshot may come back “unsure” for you to check. It doesn&apos;t send anything for you: every letter is yours to edit and send. The NDPC&apos;s complaints address isn&apos;t confirmed yet, so you enter it.</>],
 ];
 
@@ -72,10 +75,7 @@ export default function Landing() {
   const reg = parseRegister(readFileSync(join(process.cwd(), "data", "register.csv"), "utf8"));
   const c = (s: string) => reg.filter((r) => r.status === s).length;
   const show = ["deon-21a", "ndpa-lawful-basis", "deon-22"].map((id) => rules.find((r) => r.id === id)).filter((r) => !!r);
-  const deonUrl = rules.find((r) => r.id === "deon-21a")?.url ?? REGISTER_URL;
-  const guideUrl = rules.find((r) => r.id === "deon-guidelines-43-45")?.url ?? REGISTER_URL;
-  const ndpaUrl = rules.find((r) => r.id === "ndpa-lawful-basis")?.url ?? REGISTER_URL;
-  const sources = [{ label: "FCCPC register of lenders", href: REGISTER_URL }, { label: "DEON Regulations 2025", href: deonUrl }, { label: "DEON Guidelines 2025", href: guideUrl }, { label: "Data Protection Act 2023", href: ndpaUrl }];
+  const sources = siteSources();
 
   return (
     <div className="min-h-screen">
@@ -145,7 +145,7 @@ export default function Landing() {
       <Section id="how" n="02" eyebrow="How it works" title={<>From a phone full of shame to a <span className="accent-word">folder</span> of evidence.</>}
         lead="Four steps. The slow, confusing part (reading every screenshot, dating it, finding the rule) is what Aabo does in seconds.">
         <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
-          <Step n="01" icon="upload" title="Drop your screenshots" body="Messages to your contacts, threats, call logs, the loan offer, the permission screen. As many as you have.">
+          <Step n="01" icon="upload" title="Drop your screenshots" body="Messages to your contacts, threats, call logs, the loan offer, the permission screen, and the agent's WhatsApp chat export. As many as you have.">
             <div className="flex -space-x-3">{["m01-mrs-okafor", "t01-police", "c01-calls", "l01-loan-offer", "p01-permissions"].map((f, i) => (
               // eslint-disable-next-line @next/next/no-img-element
               <img key={f} src={`/sample-case/${f}.png`} alt="" loading="lazy" className="h-16 w-12 rounded-[4px] border border-line object-cover object-top" style={{ transform: `rotate(${(i - 2) * 4}deg)` }} />))}</div>

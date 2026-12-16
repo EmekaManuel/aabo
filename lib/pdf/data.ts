@@ -4,7 +4,7 @@ import { fmtDate, fmtDateTime, fmtWhen, maskContact, ngn, pct, CATEGORY_LABEL } 
 import { RULES_CHECKED_ON, STATUS_LINES, DISCLAIMER, OWE_LINE } from "../status";
 
 export interface PackShot { n: number; name: string; hash: string; readAt: string; dataUrl: string }
-export interface PackIncident { n: number; when: string; kind: string; summary: string; categories: string[]; severity: string; to: string | null; from: string | null; text: string | null; shots: number[]; rules: string[] }
+export interface PackIncident { n: number; when: string; kind: string; summary: string; categories: string[]; severity: string; to: string | null; from: string | null; text: string | null; shots: number[]; chatLines: number[]; rules: string[] }
 export interface PackRule { id: string; section: string; title: string; source: string; quote: string; url: string; verifiedOn: string; verifiedBy: string; reasons: string[] }
 export interface PackData {
   generated: string; app: string; company: string; masked: boolean;
@@ -14,9 +14,13 @@ export interface PackData {
   deadlines: { label: string; value: string }[];
   incidents: PackIncident[]; rules: PackRule[]; shots: PackShot[];
   disclaimer: string; oweLine: string;
+  /** Tamper evidence: fingerprint of every original file's SHA-256, and where to check it. */
+  seal: { fingerprint: string; keywords: string; verifyUrl: string; fileCount: number } | null;
+  chat: { name: string; hash: string; agent: string; lines: number } | null;
 }
+export interface Seal { fingerprint: string; keywords: string; verifyUrl: string; fileCount: number }
 
-export function buildPackData(app: Pick<State, "shots" | "form" | "maskContacts" | "feesShown">, v: View, now = new Date()): PackData {
+export function buildPackData(app: Pick<State, "shots" | "form" | "maskContacts" | "feesShown"> & Partial<Pick<State, "chat">>, v: View, now = new Date(), seal: Seal | null = null): PackData {
   const mask = app.maskContacts;
   const shots: PackShot[] = app.shots.filter((s) => s.dataUrl && s.status !== "unsupported").map((s, i) => ({ n: i + 1, name: s.name, hash: s.hash, readAt: s.readAt ? fmtDateTime(new Date(s.readAt)) : "not read", dataUrl: s.dataUrl }));
   const nOf = new Map(app.shots.filter((s) => s.dataUrl && s.status !== "unsupported").map((s, i) => [s.id, i + 1]));
@@ -36,7 +40,8 @@ export function buildPackData(app: Pick<State, "shots" | "form" | "maskContacts"
     summary: i.classification?.summary ?? i.text.slice(0, 160), categories: (i.classification?.categories ?? []).map((x) => CATEGORY_LABEL[x] ?? x), severity: i.classification?.severity ?? "",
     to: i.type === "message" && i.to_contact ? (i.recipient ? maskContact(i.recipient, mask) : "someone in your contacts") : null,
     from: i.sender ? maskContact(i.sender, false) : null, text: i.type === "message" ? i.text : null,
-    shots: [...new Set(i.sourceIds.map((s) => nOf.get(s)).filter((x): x is number => !!x))].sort((a, b) => a - b), rules: i.hits.map((h) => h.rule.section),
+    shots: [...new Set(i.sourceIds.map((s) => nOf.get(s)).filter((x): x is number => !!x))].sort((a, b) => a - b),
+    chatLines: i.sourceIds.filter((s) => s.startsWith("chat-")).map((s) => +s.slice(5)), rules: i.hits.map((h) => h.rule.section),
   }));
   const big = [
     { label: "Incidents", value: String(v.incidents.length), sub: `${v.counts.messages} messages, ${v.counts.calls} calls` },
@@ -54,7 +59,8 @@ export function buildPackData(app: Pick<State, "shots" | "form" | "maskContacts"
       { label: "Guidelines paras 43 to 45: written notice and resolution within 14 days", value: fmtDate(d.guidelines.fullyResolvedBy14d) },
       { label: "Earliest date to write to the FCCPC (later of the two)", value: fmtDate(d.earliestEscalation.conservative) },
     ] : [],
-    incidents, rules: [...ruleMap.values()], shots, disclaimer: DISCLAIMER, oweLine: OWE_LINE,
+    incidents, rules: [...ruleMap.values()], shots, disclaimer: DISCLAIMER, oweLine: OWE_LINE, seal,
+    chat: app.chat?.agent ? { name: app.chat.fileName, hash: app.chat.hash, agent: app.chat.agent, lines: app.chat.parsed.messages.filter((m) => m.author === app.chat!.agent).length } : null,
   };
 }
 export { ngn };

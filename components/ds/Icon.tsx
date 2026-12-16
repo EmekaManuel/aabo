@@ -1,7 +1,7 @@
 /** Aabo icon set: 24px grid, stroke 1.6, round caps and joins, currentColor. Decorative by default (aria-hidden). */
 import type { SVGProps } from "react";
 
-const P: Record<string, string> = {
+const P = {
   check: "M5 12.5l4.2 4.2L19 7",
   "check-circle": "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM8.2 12.3l2.6 2.6 5-5.4",
   alert: "M12 4.2 2.9 19.5h18.2L12 4.2zM12 10v4.2M12 16.9v.1",
@@ -44,8 +44,10 @@ const P: Record<string, string> = {
   command: "M9 6.5a2.5 2.5 0 1 0-2.5 2.5H9zM9 9h6v6H9zM15 6.5A2.5 2.5 0 1 1 17.5 9H15zM9 17.5A2.5 2.5 0 1 1 6.5 15H9zM15 17.5a2.5 2.5 0 1 0 2.5-2.5H15z",
   receipt: "M6 3.5h12v17l-2-1.3-2 1.3-2-1.3-2 1.3-2-1.3-2 1.3zM9 8h6M9 11.5h6M9 15h3",
   send: "M20.5 3.5 10 14M20.5 3.5l-6.5 17-4-6.5-6.5-4z",
+  shield: "M12 3.5 5 6.2v5.3c0 4.4 3 7.9 7 9 4-1.1 7-4.6 7-9V6.2L12 3.5zM9 12l2.2 2.2L15.5 10",
+  info: "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 11v5.5M12 7.8v.1",
   dot: "M12 13.2a1.2 1.2 0 1 0 0-2.4 1.2 1.2 0 0 0 0 2.4z",
-};
+} satisfies Record<string, string>;
 export type IconName = keyof typeof P;
 
 export function Icon({ name, size = 16, strokeWidth = 1.6, label, ...rest }: { name: IconName; size?: number; strokeWidth?: number; label?: string } & Omit<SVGProps<SVGSVGElement>, "name">) {

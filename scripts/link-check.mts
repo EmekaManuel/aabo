@@ -7,7 +7,7 @@
 import { chromium, type Page } from "playwright";
 
 const BASE = process.argv[2] ?? "http://localhost:3100";
-const PAGES = ["/", "/run", "/case", "/timeline", "/documents", "/ask", "/routing"];
+const PAGES = ["/", "/run", "/case", "/timeline", "/documents", "/ask", "/routing", "/verify"];
 const fails: string[] = [];
 const warns: string[] = [];
 const ok = (cond: boolean, msg: string) => { if (!cond) fails.push(msg); };
@@ -93,7 +93,7 @@ for (const path of ["/case", "/run"]) {
 
 // ⌘K "Go to" items.
 await pg.goto(BASE + "/routing", { waitUntil: "networkidle" });
-for (const [label, path] of [["Reading", "/run"], ["Case overview", "/case"], ["Timeline", "/timeline"], ["Documents", "/documents"], ["Routing", "/routing"], ["Start a case", "/"]]) {
+for (const [label, path] of [["Reading", "/run"], ["Case overview", "/case"], ["Timeline", "/timeline"], ["Documents", "/documents"], ["Routing", "/routing"], ["Check an evidence pack", "/verify"], ["Start a case", "/"]]) {
   await pg.keyboard.press("ControlOrMeta+k");
   await pg.getByRole("dialog").waitFor({ timeout: 2000 });
   await pg.keyboard.type(label);
@@ -101,6 +101,7 @@ for (const [label, path] of [["Reading", "/run"], ["Case overview", "/case"], ["
   await pg.waitForURL((u) => u.pathname === path, { timeout: 5000 }).catch(() => {});
   ok(new URL(pg.url()).pathname === path, `⌘K "${label}" went to ${pg.url()}, expected ${path}`);
   await pg.waitForLoadState("networkidle");
+  await pg.waitForTimeout(600); // let the new page's keyboard listeners attach
   if (label === "Start a case") ok(await pg.getByRole("dialog", { name: /Start your/ }).waitFor({ timeout: 3000 }).then(() => true, () => false), `⌘K "Start a case" did not open the modal`);
   await pg.keyboard.press("Escape");
 }

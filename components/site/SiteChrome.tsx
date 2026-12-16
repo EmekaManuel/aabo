@@ -8,7 +8,7 @@ import { ThemeToggle, CommandMenu } from "@/components/ds/chrome";
 import { useSample } from "./StartPanel";
 import { openStart } from "./StartModal";
 
-const LINKS = [["How it works", "#how"], ["Rules", "#rules"], ["Nexus", "#nexus"], ["Privacy", "#trust"], ["FAQ", "#faq"]] as const;
+const LINKS = [["How it works", "/#how"], ["Rules", "/#rules"], ["Nexus", "/#nexus"], ["Privacy", "/#trust"], ["FAQ", "/#faq"]] as const;
 
 export function SiteHeader() {
   const app = useApp();
@@ -44,7 +44,7 @@ export function SiteFooter({ sources }: { sources: { label: string; href: string
           <p className="mt-3 max-w-xs text-[13.5px] text-fg-2"><span className="accent-word text-[16px] text-fg">Ààbò</span> is Yoruba for protection. Owe money, not your dignity.</p>
           <div className="mt-4"><Status tone="ok" icon="book" size="sm">Rules checked {fmtWhen(RULES_CHECKED_ON)}</Status></div>
         </div>
-        <FooterCol title="Product" links={[{ label: "Start your case", href: "#start" }, { label: "How it works", href: "#how" }, { label: "Ask Aabo", href: "/ask" }, { label: "FAQ", href: "#faq" }]} />
+        <FooterCol title="Product" links={[{ label: "Start your case", href: "/#start" }, { label: "How it works", href: "/#how" }, { label: "Check an evidence pack", href: "/verify" }, { label: "Ask Aabo", href: "/ask" }, { label: "FAQ", href: "/#faq" }]} />
         <FooterCol title="Official sources" links={sources} external />
         <FooterCol title="Built with" links={[{ label: "Fireworks Nexus Auto", href: "https://fireworks.ai/product/nexus" }, { label: "Fireworks Ultra-fast Buildathon, Dec 2026", href: "https://ultra-fast-buildathon.fireworks.ai/dashboard/full-week-unlock" }]} />
       </div>

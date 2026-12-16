@@ -98,6 +98,7 @@ export default function TimelinePage() {
                           </button>
                         ))}
                         {inc.sourceIds.length > 8 && <span className="font-mono text-[11px] text-fg-3">+{inc.sourceIds.length - 8}</span>}
+                        {inc.sourceIds.some((id) => id.startsWith("chat-")) && <span className="inline-flex h-6 items-center gap-1 rounded-full border border-line bg-surface-2 px-2 font-mono text-[11px] text-fg-2"><Icon name="message" size={12} />WhatsApp chat · line {inc.sourceIds.filter((id) => id.startsWith("chat-")).map((id) => id.slice(5)).slice(0, 3).join(", ")}</span>}
                       </div>
                     )}
                   </li>

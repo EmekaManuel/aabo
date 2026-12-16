@@ -35,9 +35,12 @@ The ground truth is in [`fixtures/sample-case/ground-truth.json`](fixtures/sampl
 | Who | What they can do |
 |---|---|
 | Borrower | Drop in screenshots (messages, call logs, loan offer, permission screen) and get a dated timeline, counts, the true cost and the register result |
+| Borrower | Add the recovery agent's WhatsApp chat export (.zip). Code parses it in the browser; the agent's messages and missed calls go through the same classify and rule-match steps |
 | Borrower | See which verified rules may apply to each incident, with the exact quote, section, official link and "verified on" date |
 | Borrower | Download an evidence pack PDF (contacts' numbers masked by default) and four drafts: to the lender, the FCCPC, the NDPC (Nigeria Data Protection Commission), and a message to their contacts in English and Pidgin |
-| Borrower | Ask questions ("Can they call my boss?") and get answers that cite rule ids or say "I don't have a rule for that" |
+| Borrower | Ask questions ("Can they call my boss?", "Dem fit call my oga for work?") in English, Pidgin, Yoruba, Igbo or Hausa, and get answers that cite rule ids or say "I don't have a rule for that" |
+| Borrower | Download calendar reminders (.ics) for the lender's 24-hour and 48-hour limits and the first day they can escalate to the FCCPC |
+| Regulator, lawyer, anyone sent a pack | Drop the evidence pack PDF and the original files into `/verify` to check that nothing was changed after the pack was made (runs in the browser) |
 | Judge / reviewer | See which model Nexus Auto chose for each step, with calls, p50 latency, tokens/s and estimated cost (`/routing`) |
 
 ## Check it yourself
@@ -50,11 +53,12 @@ No keys and no funds needed for steps 2–4.
    - `drops an unknown rule id (invented law)` and `drops an unverified rule id` in `tests/validate.test.ts`: the model cannot cite a rule that isn't in the verified library.
    - `rejects a digit outside a placeholder` in `tests/drafts.test.ts`: a draft letter with a number the model typed itself is rejected; numbers come only from code.
    - `rejects illegal, criminal and fraud wording` (`tests/drafts.test.ts`), `no user-facing file calls anyone illegal, criminal or fraudulent` (`tests/safety.test.ts`).
-   - `rejects numbers that did not come from tools or the question` in `tests/ask.test.ts`.
+   - `rejects numbers that did not come from tools or the question` and `checks the English copy for forbidden words` in `tests/ask.test.ts`: an answer in Pidgin, Yoruba, Igbo or Hausa must come with an English copy, and code checks both.
+   - `notices when someone edits the file list inside the PDF` in `tests/fingerprint.test.ts`, and live: open https://aabo-virid.vercel.app/verify, drop an evidence pack with one original file changed by a single byte, and it says "1 file doesn't match".
 4. **Run it offline.**
    ```bash
    pnpm install
-   pnpm test                                       # You should see "Tests  141 passed | 9 skipped (150)"
+   pnpm test                                       # You should see "Tests  167 passed | 9 skipped (176)"
    pnpm exec tsx scripts/rules-status.mts          # You should see "loaded 15 ..." and constitution-37 excluded (url empty)
    pnpm exec tsx scripts/namecheck.mts "Kobo Bridge"   # You should see "Kobo Bridge        not_found"
    ```
@@ -96,7 +100,7 @@ No keys and no funds needed for steps 2–4.
 | Uses Nexus (required) | All 6 model purposes call `https://api.fireworks.ai/inference/v1` with `model: "auto"`; the `/routing` screen shows the model Nexus returned per call | `lib/nexus.ts`, `components/RoutingPanel.tsx` |
 | Uses Nexus well | Measured that hidden reasoning was the bottleneck and turned it off for extraction steps with `reasoning_effort: "none"`: 27–30 s to 15.0 s, tokens out per read 570 to 141, accuracy unchanged | `lib/nexus.ts`, [PROGRESS.md, Prompt 7](PROGRESS.md) |
 | Originality | Evidence pack plus regulator-ready complaints for loan-app harassment in Nigeria, citing a verified rule library rather than model knowledge | `rules/rules.json`, `lib/validate.ts` |
-| Ambition | 10-step pipeline, 6 model purposes, tool-calling Q&A, client-side PDF, register of 783 lenders, two complaint timelines | `lib/pipeline.ts`, `lib/ask.ts`, `lib/pdf/` |
+| Ambition | 10-step pipeline, 6 model purposes, tool-calling Q&A in 5 languages, WhatsApp chat import, tamper-evident PDF with a public verify page, register of 783 lenders, two complaint timelines with calendar reminders | `lib/pipeline.ts`, `lib/ask.ts`, `lib/whatsapp.ts`, `lib/fingerprint.ts`, `lib/ics.ts`, `lib/pdf/` |
 | Works end to end | e2e test against ground truth with real calls: 8 of 8 runs | `tests/pipeline.e2e.test.ts` |
 | Refuses what it should | Unknown rule ids, unverified rules, typed digits in letters, accusatory wording, numbers not from tools: all rejected | `tests/validate.test.ts`, `tests/drafts.test.ts`, `tests/ask.test.ts`, `tests/safety.test.ts` |
 
@@ -112,6 +116,9 @@ What Nexus Auto actually did: across our runs it served almost every call with `
 | Concurrency (spike) | 60 image reads at 24 at once: 5.0 s, 0 errors | PROGRESS.md, "Measured numbers" |
 | Ask Aabo, 10 tricky questions | No forbidden words, no invented sections; off-library questions get the fixed "I don't have a rule" line | `scripts/ask-tricky.mts` (needs a key) |
 | Draft letters | 5 of 5 and 3 of 3 per kind passed placeholder validation | `scripts/draft-try.mts` (needs a key) |
+| WhatsApp chat sample (215 lines, 185 from the agent) | 137 incidents (130 messages, 55 missed calls grouped by day), about 13 model calls, 9.7–14.0 s in the browser, 16 Dec 2026 | "Or try a sample WhatsApp chat" in the start form; `tests/whatsapp.test.ts` |
+| Ask Aabo in 5 languages | 7 of 7 real questions in Pidgin, Yoruba, Igbo and Hausa answered with rule citations and an English copy; "Na criminal dem be?" refused to label the lender; "make I no pay" got the owe line | `scripts/ask-lang-try.mts` (needs a key) |
+| Evidence pack seal | Fingerprint read back from a real PDF (unit test); in the browser, the original chat zip matched and the same zip with one extra byte was flagged, 16 Dec 2026 | `tests/fingerprint.test.ts` |
 
 Failures the e2e test found and the fixes are listed in PROGRESS.md (Prompt 4): dropped digits in phone numbers, mixed number formats, forward wrappers breaking dedupe, threats classed as shaming, and a missing incident in one reply.
 
@@ -123,7 +130,7 @@ Prerequisites: Node 24 (tested on v24.12.0) and pnpm 10 (tested on 10.26.2).
 
 ```bash
 pnpm install          # install dependencies
-pnpm test             # 141 unit tests; e2e tests are skipped
+pnpm test             # 167 unit tests; e2e tests are skipped
 pnpm typecheck        # TypeScript strict
 ```
 
@@ -142,6 +149,10 @@ pnpm test:e2e         # full pipeline on the sample case, real calls
 | Open Timeline, click a rule chip | The rule's exact quote, section, official link and verified-on date |
 | Open Documents, "Write all four drafts" | Four letters; the FCCPC letter stays locked until the earliest escalation date |
 | Ask "Can they call my boss?" | An answer with rule chips and case facts |
+| Choose "Nigerian Pidgin" on Ask, then "Dem fit call my oga for work?" | A Pidgin answer, rule chips, and the English copy the checks read |
+| On Documents, enter a complaint date, then "Add reminders to my calendar" | An .ics file with three dated reminders |
+| Download the evidence pack, then drop it with the originals on `/verify` | "Every original file matches this evidence pack" |
+| In the start form, "Or try a sample WhatsApp chat" | A case built from a fictional 215-line chat export |
 
 `.env.example` also lists `ANTHROPIC_API_KEY`, `OPENAI_API_KEY` and `USE_CLOSED_MODELS`; those are only forwarded to Nexus if `USE_CLOSED_MODELS=1`. Leave them empty.
 
@@ -160,7 +171,10 @@ pnpm test:e2e         # full pipeline on the sample case, real calls
 ## Limitations
 
 - **Not legal advice.** Aabo says which rules *may* apply. It never says a lender broke the law and never helps anyone avoid repaying.
-- **Tested on synthetic screenshots only.** Blurred photos, cropped screens, dark mode from other apps and very long chats are untested.
+- **Tested on synthetic screenshots and a synthetic chat only.** Blurred photos, cropped screens, dark mode from other apps and real exports (other phone locales, group chats, voice notes) are untested.
+- **Chat import reads the export as WhatsApp writes it.** Day-first or month-first dates are worked out from the chat itself; a chat whose dates never pass the 12th is read day-first. Voice notes and stickers are skipped. Up to 3,000 messages.
+- **Translations are written by the model** and have not been checked by native speakers. The English copy under each answer is what the safety checks read; rule names, amounts and the fixed safety lines stay in English.
+- **The pack fingerprint proves the files weren't changed after the pack was made.** It does not prove when, where or by whom a screenshot was taken.
 - **Contacts are counted only when the screenshot shows who received the message.** Otherwise the user must name the contact, or it counts as unnamed.
 - **A phone number misread by one digit** (substitution, not a dropped digit) can't be detected.
 - **The register is a snapshot** from 16 Dec 2026. A lender's status can change.
@@ -194,7 +208,7 @@ pnpm test:e2e         # full pipeline on the sample case, real calls
 | `rules/rules.json` | The verified rule library |
 | `data/register.csv` | FCCPC register snapshot |
 | `fixtures/` | Sample-case generator, 33 screenshots, ground truth |
-| `tests/` | vitest suites (14 files) |
+| `tests/` | vitest suites (17 files) |
 | `scripts/` | Benchmarks, spike, register parser, link checker, screenshot review |
 | `design/` | Design tokens, contrast report, brand book |
 

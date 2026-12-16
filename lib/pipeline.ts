@@ -18,6 +18,8 @@ export interface Deps {
   isKnownRule?: (id: string) => boolean;
   onEvent?: (e: PipelineEvent) => void;
   now?: () => number;
+  /** Readings that need no model read, such as the lines of an exported WhatsApp chat (parsed by code). */
+  extraReadings?: Reading[];
 }
 export type PipelineEvent =
   | { type: "read"; id: string; ok: boolean; done: number; total: number; reading?: ScreenshotRead }
@@ -88,7 +90,7 @@ export async function runPipeline(images: PreparedImage[], form: CaseForm, deps:
   // 1. Read each screenshot, in parallel
   let done = 0;
   const failures: ReadFailure[] = [];
-  const readings: Reading[] = [];
+  const readings: Reading[] = [...(deps.extraReadings ?? [])];
   await pool(deps.concurrency ?? 12, images.map((img) => async () => {
     const cached = deps.readCache?.get(img.id);
     const r = cached ? { ok: true, data: cached } : await call("/api/read", { image: img.dataUrl });
@@ -104,7 +106,7 @@ export async function runPipeline(images: PreparedImage[], form: CaseForm, deps:
     }
   }));
   const order = new Map(images.map((im, i) => [im.id, i]));
-  readings.sort((a, b) => order.get(a.id)! - order.get(b.id)!);
+  readings.sort((a, b) => (order.get(a.id) ?? -1) - (order.get(b.id) ?? -1));
 
   // 2 + 4. Timeline, dedupe, counts (code)
   emit({ type: "stage", stage: "timeline" });
@@ -126,15 +128,18 @@ export async function runPipeline(images: PreparedImage[], form: CaseForm, deps:
   // 3. Classify in batches of up to 15
   emit({ type: "stage", stage: "classify" });
   const cls = new Map<string, ClassifyItem>();
-  await pool(4, chunk(incidentInputs, 15).map((batch) => async () => {
+  // Long chats give hundreds of incidents: more batches in flight keeps the wall time flat (Nexus Ultra-fast handles the load).
+  await pool(incidentInputs.length > 60 ? 12 : 4, chunk(incidentInputs, 15).map((batch) => async () => {
     const r = await call("/api/classify", { incidents: batch });
     if (r.ok) for (const x of r.data.results as ClassifyItem[]) cls.set(x.id, x);
   }));
   // The model sometimes leaves an incident out of its reply. Ask once more for just those.
   const left = incidentInputs.filter((i) => !cls.has(i.id));
   if (left.length) {
-    const r = await call("/api/classify", { incidents: left.slice(0, 15) });
-    if (r.ok) for (const x of r.data.results as ClassifyItem[]) cls.set(x.id, x);
+    await pool(6, chunk(left, 15).slice(0, 6).map((batch) => async () => {
+      const r = await call("/api/classify", { incidents: batch });
+      if (r.ok) for (const x of r.data.results as ClassifyItem[]) cls.set(x.id, x);
+    }));
   }
   const incidents: Incident[] = incidentInputs.map((i) => ({ ...i, classification: cls.get(i.id) ?? null }));
   const unclassified = incidents.filter((i) => !i.classification).map((i) => i.id);
@@ -143,7 +148,7 @@ export async function runPipeline(images: PreparedImage[], form: CaseForm, deps:
   emit({ type: "stage", stage: "match" });
   const matchInputs = incidents.filter((i) => i.classification).map((i) => ({ id: i.id, categories: i.classification!.categories, summary: i.classification!.summary }));
   const matches: RuleMatch[] = []; const droppedMatches: { rule_id: string; why: string }[] = [];
-  await pool(2, chunk(matchInputs, 60).map((batch) => async () => {
+  await pool(matchInputs.length > 120 ? 6 : 2, chunk(matchInputs, 60).map((batch) => async () => {
     const r = await call("/api/match", { incidents: batch });
     if (r.ok) { matches.push(...r.data.matches); droppedMatches.push(...r.data.dropped); }
   }));

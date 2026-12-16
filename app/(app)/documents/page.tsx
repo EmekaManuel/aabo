@@ -87,6 +87,7 @@ export default function DocumentsPage() {
             {unlock
               ? <Banner tone={unlocked ? "ok" : "warn"} icon={unlocked ? "unlock" : "lock"} title={unlocked ? `You can send this now (from ${fmtDate(unlock)})` : `Earliest date to send: ${fmtDate(unlock)}`}>Reg. 22(d) gives the lender 24 hours, at most 48. Guidelines paras 43 to 45 add notice and 14 days. Aabo uses the later date to be safe.</Banner>
               : <Banner tone="neutral" icon="calendar">Enter the date you first complained to see when you can send this.</Banner>}
+            {v.complaint && <div className="sm:col-span-2"><Button icon="calendar" onClick={() => import("@/lib/ics").then((m) => m.downloadCalendar(v.complaint!.complaintAt, { lender: app.form.app || undefined }))}>Add reminders to my calendar (.ics)</Button><span className="ml-3 text-[12.5px] text-fg-3">Three dates: 24 hours, 48 hours, and the day you can write to the FCCPC.</span></div>}
           </div>
         )}
         {kind === "ndpc" && (
@@ -124,7 +125,7 @@ export default function DocumentsPage() {
           <span className="grid h-12 w-10 shrink-0 place-items-center rounded-[5px] border border-line-strong/60 bg-surface-2 text-fg-2"><Icon name="file" size={18} /></span>
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-2"><h2 className="t-title text-fg">Evidence pack</h2><span className="font-mono text-[11.5px] text-fg-3">PDF · prints in black and white</span></div>
-            <p className="mt-1 text-[13.5px] text-fg-2">Cover summary, timeline with screenshots, rule cards with quotes, the cost working, the register result, and an appendix of originals with SHA-256 hashes.</p>
+            <p className="mt-1 text-[13.5px] text-fg-2">Cover summary, timeline with screenshots, rule cards with quotes, the cost working, the register result, and an appendix of originals with SHA-256 hashes. The cover carries a fingerprint anyone can check at <a href="/verify" target="_blank" className="underline decoration-line-strong underline-offset-2 hover:text-fg">/verify</a>.</p>
             <div className="mt-3 flex flex-wrap items-center gap-3"><Switch checked={!app.maskContacts} onChange={(on) => setMask(!on)} label="Show contacts' numbers in full (official copy)" /><Status tone={tone} icon={app.maskContacts ? "eye-off" : "eye"} size="sm">{app.maskContacts ? "Numbers masked" : "Numbers shown"}</Status></div>
           </div>
         </div>

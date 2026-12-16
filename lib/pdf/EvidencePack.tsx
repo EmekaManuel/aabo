@@ -36,7 +36,7 @@ const Sec = ({ children }: { children: ReactNode }) => <Text style={s.h2}>{child
 export function EvidencePack({ d }: { d: PackData }) {
   const thumbFor = (n?: number) => (n ? d.shots.find((x) => x.n === n) : undefined);
   return (
-    <Document title="Aabo evidence pack" author="Aabo" subject="Evidence pack (general information, not legal advice)">
+    <Document title="Aabo evidence pack" author="Aabo" subject="Evidence pack (general information, not legal advice)" keywords={d.seal?.keywords}>
       <Page size="A4" style={s.page}>
         <Text style={s.small}>AABO · Ààbò · protection</Text>
         <Text style={s.h1}>Evidence pack</Text>
@@ -49,6 +49,13 @@ export function EvidencePack({ d }: { d: PackData }) {
         <Sec>Status of the rules (checked on {d.rulesChecked})</Sec>
         {d.statusLines.map((l) => <T key={l} style={{ marginBottom: 3 }}>{`• ${l}`}</T>)}
         <View style={s.box}><T style={s.bold}>{d.oweLine}</T><T style={{ marginTop: 3 }}>{d.disclaimer}</T></View>
+        {d.seal && (
+          <View style={[s.box, { marginTop: 10 }]} wrap={false}>
+            <T style={s.bold}>Pack fingerprint (tamper check)</T>
+            <T style={{ fontSize: 7.5, marginTop: 2 }}>{d.seal.fingerprint}</T>
+            <T style={[s.small, { marginTop: 3 }]}>{`SHA-256 over the hashes of all ${d.seal.fileCount} original files (listed in the appendix). To check that none was changed, open ${d.seal.verifyUrl} and drop in this PDF with the original files. The check runs in the browser; nothing is uploaded.`}</T>
+          </View>
+        )}
         <Text style={[s.small, { marginTop: 10 }]}>{d.masked ? "Phone numbers of people in the borrower's contacts are masked in the text of this pack. Original screenshots in the appendix are shown as they were taken." : "This is the full copy: phone numbers of contacts are shown."}</Text>
         {foot(d)}
       </Page>
@@ -66,7 +73,7 @@ export function EvidencePack({ d }: { d: PackData }) {
                 {i.categories.length > 0 && <T style={s.small}>{`Type: ${i.categories.join(", ")}${i.severity ? ` · Severity: ${i.severity}` : ""}`}</T>}
                 {(i.from || i.to) && <T style={s.small}>{[i.from && `From: ${i.from}`, i.to && `To: ${i.to}`].filter(Boolean).join("  ·  ")}</T>}
                 {i.text && <T style={[s.quote, { fontSize: 8.5 }]}>{i.text.length > 400 ? i.text.slice(0, 400) + "…" : i.text}</T>}
-                <T style={s.small}>{`${i.shots.length ? "Screenshot " + i.shots.join(", ") : "No screenshot linked"}${i.rules.length ? " · Rules that may apply: " + i.rules.join("; ") : ""}`}</T>
+                <T style={s.small}>{`${i.shots.length ? "Screenshot " + i.shots.join(", ") : i.chatLines.length ? "WhatsApp chat, line " + i.chatLines.slice(0, 6).join(", ") : "No screenshot linked"}${i.rules.length ? " · Rules that may apply: " + i.rules.join("; ") : ""}`}</T>
               </View>
               {th && <Image src={th.dataUrl} style={s.thumb} />}
             </View>
@@ -110,8 +117,15 @@ export function EvidencePack({ d }: { d: PackData }) {
       </Page>
 
       <Page size="A4" style={s.page}>
-        <Sec>Appendix: original screenshots</Sec>
-        <T style={s.small}>Each file's SHA-256 hash lets anyone check the image has not been changed since it was read by Aabo.</T>
+        <Sec>Appendix: original files</Sec>
+        <T style={s.small}>Each file's SHA-256 hash lets anyone check the file has not been changed since it was read by Aabo.</T>
+        {d.chat && (
+          <View style={{ marginTop: 10 }} wrap={false}>
+            <T style={s.bold}>{`WhatsApp chat export: ${d.chat.name}`}</T>
+            <T style={{ fontSize: 7.5, color: "#333" }}>{`SHA-256: ${d.chat.hash}`}</T>
+            <T style={s.small}>{`${d.chat.lines} messages and calls from "${d.chat.agent}" were parsed by code (not by a model). Line numbers in the timeline count messages in this export.`}</T>
+          </View>
+        )}
         {d.shots.map((x) => (
           <View key={x.n} style={{ marginTop: 10 }} wrap={false}>
             <T style={s.bold}>{`Screenshot ${x.n}: ${x.name}`}</T>

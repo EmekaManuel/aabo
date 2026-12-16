@@ -133,6 +133,8 @@ export function buildTimeline(readings: Reading[]): { events: TimelineEvent[]; d
   for (const e of candidates) {
     const dup = events.find((o) => {
       if (o.type !== e.type) return false;
+      // Two lines of an exported chat are two real sends, never a duplicate screenshot of each other.
+      if (o.sourceId.startsWith("chat-") && e.sourceId.startsWith("chat-")) return false;
       if (e.type === "call") return o.at && e.at && o.at === e.at && o.at.length > 10 && normSender(o.sender) === normSender(e.sender);
       if (!o.at || !e.at || o.at.length < 16 || e.at.length < 16) return false;
       return normSender(o.sender) === normSender(e.sender) && Math.abs(minutes(o.at) - minutes(e.at)) <= 2 &&

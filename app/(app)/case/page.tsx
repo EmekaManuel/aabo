@@ -139,6 +139,7 @@ export default function CasePage() {
                   <div className="flex flex-wrap items-baseline justify-between gap-2"><span className="font-mono text-[11.5px] text-fg-3">{s}</span><span className="font-mono text-[13px] text-fg">{when}</span></div>
                   <div className="text-[13.5px] text-fg-2">{d}</div></li>))}
             </ol>
+            <Button className="mt-5" icon="calendar" onClick={() => import("@/lib/ics").then((m) => m.downloadCalendar(v.complaint!.complaintAt, { lender: app.form.app || undefined }))}>Add reminders to my calendar</Button>
           </Panel>
         ) : (
           <Panel className="p-5 sm:p-6">

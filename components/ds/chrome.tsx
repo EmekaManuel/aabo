@@ -59,6 +59,7 @@ export function CommandMenu({ extra = [] }: { extra?: Item[] }) {
     { id: "documents", label: "Documents", group: "Go to", icon: "file", run: go("/documents") },
     { id: "ask", label: "Ask Aabo", group: "Go to", icon: "help", run: go("/ask") },
     { id: "routing", label: "Routing", group: "Go to", icon: "route", run: go("/routing") },
+    { id: "verify", label: "Check an evidence pack", group: "Go to", icon: "shield", run: go("/verify") },
     { id: "theme", label: "Switch theme", group: "Actions", icon: "sun", run: () => setTheme(document.documentElement.dataset.theme === "dark" ? "light" : "dark") },
     ...extra,
   ];
