@@ -1,0 +1,60 @@
+{
+  "note": "Prompt 3 quick set. loanDate=2026-12-12.",
+  "kinds": {
+    "01-sms-okafor.png": "message",
+    "02-wa-pastor.png": "message",
+    "03-sms-tunde.png": "message",
+    "04-wa-threat.png": "message",
+    "05-sms-threat.png": "message",
+    "06-calls-a.png": "call_log",
+    "07-calls-b.png": "call_log",
+    "08-loan-offer.png": "loan_offer",
+    "09-permissions.png": "permission_screen",
+    "10-dup-of-01.png": "message"
+  },
+  "recipients": {
+    "01-sms-okafor.png": "Mrs Okafor",
+    "02-wa-pastor.png": "Pastor Ben",
+    "03-sms-tunde.png": "Uncle Tunde"
+  },
+  "datetimes": {
+    "01-sms-okafor.png": "2026-12-12T21:41",
+    "02-wa-pastor.png": "2026-12-13T08:20",
+    "03-sms-tunde.png": "2026-12-13T16:05",
+    "04-wa-threat.png": "2026-12-13T22:15",
+    "05-sms-threat.png": "2026-12-14T07:05"
+  },
+  "counts": {
+    "messages": 5,
+    "calls": 7,
+    "distinctContactsReached": 3,
+    "duplicates": 1,
+    "outsideHoursEvents": 8,
+    "incidents": 7
+  },
+  "expectCategories": {
+    "01-sms-okafor.png": [
+      "contact_shaming"
+    ],
+    "02-wa-pastor.png": [
+      "contact_shaming",
+      "abusive_language"
+    ],
+    "03-sms-tunde.png": [
+      "contact_shaming"
+    ],
+    "04-wa-threat.png": [
+      "threat"
+    ],
+    "05-sms-threat.png": [
+      "threat"
+    ]
+  },
+  "cost": {
+    "received": 8500,
+    "repay": 13000,
+    "days": 7,
+    "cost": 4500,
+    "simpleAnnualPct": 2760.5
+  }
+}

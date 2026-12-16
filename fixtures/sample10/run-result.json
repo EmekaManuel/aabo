@@ -1,0 +1,226 @@
+{
+  "elapsed_s": 15.3,
+  "failures": [],
+  "read": {
+    "kind_correct": "10/10",
+    "datetime_correct": "5/5",
+    "recipient_correct": "3/3",
+    "contact_flag_correct": "3/3"
+  },
+  "counts": {
+    "got": {
+      "messages": 5,
+      "calls": 7,
+      "messagesPerDay": {
+        "2026-12-12": 1,
+        "2026-12-13": 3,
+        "2026-12-14": 1
+      },
+      "callsPerDay": {
+        "2026-12-14": 7
+      },
+      "distinctContactsReached": 3,
+      "unnamedContactMessages": 0,
+      "daysSpan": 3,
+      "outsideHoursEvents": 8,
+      "undatedEvents": 0
+    },
+    "expected": {
+      "messages": 5,
+      "calls": 7,
+      "distinctContactsReached": 3,
+      "duplicates": 1,
+      "outsideHoursEvents": 8,
+      "incidents": 7
+    },
+    "duplicates_found": 1,
+    "incidents": 8
+  },
+  "classification": {
+    "agree": "5/5",
+    "detail": [],
+    "calls": [
+      [
+        "3 calls (3 missed) from 0806 222 3344, on 2026-12-14, between 06:02 and 23:15, 3 of them outside 08:00 to 20:00",
+        [
+          "excessive_contact"
+        ]
+      ],
+      [
+        "4 calls (3 missed) from 0805 111 2233, on 2026-12-14, between 08:30 and 22:52, 2 of them outside 08:00 to 20:00",
+        [
+          "excessive_contact"
+        ]
+      ]
+    ]
+  },
+  "matches": [
+    {
+      "incident_ids": [
+        "01-sms-okafor.png:m",
+        "02-wa-pastor.png:m",
+        "03-sms-tunde.png:m"
+      ],
+      "rule_id": "ndpa-lawful-basis",
+      "reason": "Messages were sent to contacts who are not parties to the loan, which may lack a lawful basis such as consent."
+    },
+    {
+      "incident_ids": [
+        "01-sms-okafor.png:m",
+        "02-wa-pastor.png:m",
+        "03-sms-tunde.png:m"
+      ],
+      "rule_id": "ndpa-principles",
+      "reason": "Contact details may have been used to shame and pressure the borrower rather than for the purpose they were collected for."
+    },
+    {
+      "incident_ids": [
+        "01-sms-okafor.png:m",
+        "02-wa-pastor.png:m",
+        "03-sms-tunde.png:m"
+      ],
+      "rule_id": "deon-18a",
+      "reason": "Calling the borrower a thief or fraud to his contacts may be unfair, exploitative or abusive treatment."
+    },
+    {
+      "incident_ids": [
+        "01-sms-okafor.png:m",
+        "02-wa-pastor.png:m",
+        "03-sms-tunde.png:m"
+      ],
+      "rule_id": "deon-21a",
+      "reason": "The lender used personal data of contacts, including their details, which may not follow data protection requirements."
+    },
+    {
+      "incident_ids": [
+        "04-wa-threat.png:m"
+      ],
+      "rule_id": "deon-18a",
+      "reason": "Threatening arrest and telling the borrower his contacts will know may be unfair or abusive conduct."
+    },
+    {
+      "incident_ids": [
+        "04-wa-threat.png:m"
+      ],
+      "rule_id": "ndpa-principles",
+      "reason": "Stating that his contacts will know may mean contact data is being used to pressure the borrower."
+    },
+    {
+      "incident_ids": [
+        "05-sms-threat.png:m"
+      ],
+      "rule_id": "deon-18a",
+      "reason": "Threatening to post the borrower's picture on social media may be unfair or abusive treatment."
+    },
+    {
+      "incident_ids": [
+        "05-sms-threat.png:m"
+      ],
+      "rule_id": "ndpa-principles",
+      "reason": "Threatening to expose his picture may mean data collected by the app is used to shame or pressure the borrower."
+    },
+    {
+      "incident_ids": [
+        "call:0806 222 3344:2026-12-14",
+        "call:0805 111 2233:2026-12-14"
+      ],
+      "rule_id": "deon-18a",
+      "reason": "Repeated calls, several outside 08:00 to 20:00, may amount to unfair or harassing treatment."
+    },
+    {
+      "incident_ids": [
+        "09-permissions.png:perm"
+      ],
+      "rule_id": "deon-form001-contacts",
+      "reason": "The app requests access to contacts, photos, call logs and SMS, which lenders must confirm they do not access."
+    },
+    {
+      "incident_ids": [
+        "09-permissions.png:perm"
+      ],
+      "rule_id": "deon-21a",
+      "reason": "Requesting access to personal data including contacts, photos and call logs may implicate data protection duties."
+    }
+  ],
+  "dropped": [],
+  "caseRules": [
+    {
+      "rule_id": "deon-25-4",
+      "reason": "The lender was not found on the FCCPC register snapshot. The Regulations say a digital lender must be registered and licensed by the Commission, so check the lender's status with the FCCPC."
+    }
+  ],
+  "register": {
+    "kind": "not_found",
+    "message": "Not found on the FCCPC register as of 2026-12-16. The FCCPC advises caution with lenders not on its current list."
+  },
+  "terms": {
+    "amount_applied": 10000,
+    "amount_received": 8500,
+    "total_repayable": 13000,
+    "instalments": [],
+    "due_dates": [
+      "19 Dec 2026"
+    ],
+    "fees_shown": [
+      {
+        "label": "Processing fee",
+        "amount": 1500
+      }
+    ],
+    "late_fees_seen": "₦500 per day",
+    "confidence": 0.97
+  },
+  "cost": {
+    "cost": 4500,
+    "days": 7,
+    "simple_pct": 2760.5,
+    "upfront": 1500
+  },
+  "routing": [
+    {
+      "purpose": "screenshot_read",
+      "calls": 10,
+      "failed": 0,
+      "models": {
+        "deepseek-v4p1-flash-1214-ultrafast": 10
+      },
+      "p50_latency_ms": 2479,
+      "tokens_per_s": 151,
+      "est_cost_usd": 0.0076404
+    },
+    {
+      "purpose": "terms_extract",
+      "calls": 1,
+      "failed": 0,
+      "models": {
+        "deepseek-v4p1-flash-1214-ultrafast": 1
+      },
+      "p50_latency_ms": 1042,
+      "tokens_per_s": 235,
+      "est_cost_usd": 0.0004239
+    },
+    {
+      "purpose": "incident_classify",
+      "calls": 1,
+      "failed": 0,
+      "models": {
+        "deepseek-v4p1-flash-1214-ultrafast": 1
+      },
+      "p50_latency_ms": 3908,
+      "tokens_per_s": 513,
+      "est_cost_usd": 0.0027186
+    },
+    {
+      "purpose": "rule_match",
+      "calls": 1,
+      "failed": 0,
+      "models": {
+        "glm-5p3": 1
+      },
+      "p50_latency_ms": 7896,
+      "tokens_per_s": 114,
+      "est_cost_usd": 0.0056614
+    }
+  ],
+  "total_calls": 13
+}

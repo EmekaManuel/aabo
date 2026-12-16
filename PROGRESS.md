@@ -23,6 +23,23 @@
 5. **`recipient` added to screenshot_read** (name or number of the contact who got the message, null if not shown). Counts of distinct contacts depend on it.
 6. **Undated events ("Today 10:52 PM"):** keep them in the timeline but out of per-day counts and shown as "date unclear" with a prompt for the user to set the date in the UI (Prompt 5). Day counts never guess.
 
+## Prompt 3 (2026-12-16): model steps: DONE
+Built: `lib/schemas.ts` (zod for all four steps), `lib/prompts/*` (one file per purpose), routes `app/api/{read,classify,match,terms,register}`, `lib/incidents.ts` (messages + code-written call groups + permission screens), `lib/validate.ts` (step 6), `lib/pipeline.ts` (browser orchestrator, injectable `post`), `lib/browser-image.ts` (resize to 1280px JPEG, SHA-256 of the original bytes). 70 tests pass offline (pipeline tested with a mocked API).
+- Server logs hold no content: routes return only the call log (purpose, model, latency, tokens, tps, cost).
+- Step 6 validation drops: unknown or unverified rule ids, unknown incident ids, reasons with a number or capitalised name not in the incident summaries or rule text, and "illegal/criminal/fraudster/unlawful". Possessives of known names are accepted (bug found and fixed during the run).
+- **Code-attached rule:** if the register says "not found", code adds `deon-25-4` with fixed wording (`caseRules`), because the model never sees the register. Fee-disclosure rules (`deon-17a`, `deon-19f`) need the user's yes/no answer in the UI (Prompt 5); not attached yet.
+- Prompt fix found by measurement: forwarded messages. A chat with a named person containing "Forwarded / From <number>" first came back with the contact as sender and no recipient (recipient 0/3, contact flag 1/3). After telling the prompt that the original sender is the number and the chat header is the contact: 3/3 and 3/3.
+- **Real-world caveat:** distinct contacts are counted by `recipient`, which only exists if the screenshot shows the contact's name. Plain screenshots from a contact's phone often won't. The Prompt 5 UI should let the user type or pick the contact name per screenshot (otherwise those count under `unnamedContactMessages`, never as new people).
+
+### Sample run (10 screenshots, real model calls, `scripts/run-sample10.mts`, results in `fixtures/sample10/run-result.json`)
+- **DEV ONLY:** rules were stamped as verified in memory for this run (`verified_by` "DEV-ONLY-NOT-VERIFIED"), because rules.json is still unverified on disk. Nothing was written to rules.json.
+- Total 13 model calls, 13.9 to 19.4 s wall time (stages are sequential: read, then classify, then match). Estimated cost about $0.016 (prices approximate, see Prompt 2 notes).
+- Read: kind 10/10, datetime 5/5, recipient 3/3, contact flag 3/3. Dedupe 1/1. Counts match ground truth exactly (5 messages, 7 calls, 3 contacts, 8 outside-hours, 7 incidents with the permission screen counted separately). Cost exactly right: received 8,500, ₦4,500, 2,760.5% simple, ₦1,500 upfront. Register: not found. Classification: 5/5 message incidents agree with expected categories; both call groups `excessive_contact`.
+- Rule match: 11 matches, 0 dropped (after the possessive fix); sensible: deon-18a, deon-21a, ndpa-lawful-basis, ndpa-principles, deon-form001-contacts (permission screen). No invented ids.
+- Routing: every purpose served by `deepseek-v4p1-flash-1214-ultrafast` (read p50 2.5 s, terms 1.0 s, classify 3.9 s, match 7.9 s). Auto showed no model variety, so the Routing panel will show one model unless the load differs; do not claim "routed to many models" in the README.
+- Performance: the 40-screenshot target (under 20 s in Prompt 7) looks feasible for reads (c=12 to 24 earlier), but match (about 8 s) and classify (about 4 s) run after reads. Overlap or shrinking `rule_match` output is the first lever.
+- Known gaps: the model sometimes reads ₦ amounts only from the loan offer; screenshots are clean and synthetic; real screenshots (dark mode, blur, crops, mixed languages) are untested.
+
 ## Measured numbers
 All with model `auto` on https://api.fireworks.ai/inference/v1.
 1. Text: served by `deepseek-v4p1-flash-1214-ultrafast` (p50 ~1.6s for a short call).

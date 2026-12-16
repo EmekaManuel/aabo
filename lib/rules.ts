@@ -51,11 +51,17 @@ export function buildLibrary(input: unknown[]) {
   };
 }
 
-const library = buildLibrary(raw as unknown[]);
-if (library.excluded.length && process.env.NODE_ENV !== "test") {
-  console.warn(`[rules] excluded ${library.excluded.length} rule(s):`, library.excluded.map((e) => `${e.id} (${e.reason})`).join(", "));
+let active = buildLibrary(raw as unknown[]);
+if (active.excluded.length && process.env.NODE_ENV !== "test") {
+  console.warn(`[rules] excluded ${active.excluded.length} rule(s):`, active.excluded.map((e) => `${e.id} (${e.reason})`).join(", "));
 }
-export const getRule = library.getRule;
-export const listRules = library.listRules;
-export const excludedRules = library.excluded;
-export const validateRuleIds = library.validateIds;
+/** Test and measurement scripts only. Refuses to run in production. */
+export function setLibraryForTesting(input: unknown[]) {
+  if (process.env.NODE_ENV === "production") throw new Error("setLibraryForTesting is not allowed in production");
+  active = buildLibrary(input);
+}
+export const getRule = (id: string) => active.getRule(id);
+export const listRules = () => active.listRules();
+export const excludedRules = () => active.excluded;
+export const validateRuleIds = (ids: string[]) => active.validateIds(ids);
+export const isKnownRule = (id: string) => active.isKnown(id);

@@ -1,0 +1,160 @@
+import type { CallLogEntry } from "./nexus";
+import type { PreparedImage } from "./browser-image";
+import { buildTimeline, computeCounts, parseWallTime, type Counts, type Duplicate, type Reading, type TimelineEvent } from "./timeline";
+import { buildIncidents } from "./incidents";
+import { trueCost, daysBetween, type CostResult } from "./cost";
+import type { ClassifyItem, IncidentInput, RuleMatch, ScreenshotRead, Terms } from "./schemas";
+import type { RegisterResult } from "./register";
+import { isKnownRule } from "./rules";
+
+export interface CaseForm { app?: string; company?: string; /** YYYY-MM-DD the money was received */ loanDate?: string; state?: string }
+export interface Deps {
+  /** POST JSON to one of our API routes and return the parsed body. Throws on network errors. */
+  post: (path: string, body: unknown) => Promise<any>;
+  concurrency?: number;
+  /** Defaults to the verified rule library. */
+  isKnownRule?: (id: string) => boolean;
+  onEvent?: (e: PipelineEvent) => void;
+  now?: () => number;
+}
+export type PipelineEvent =
+  | { type: "read"; id: string; ok: boolean; done: number; total: number; reading?: ScreenshotRead }
+  | { type: "stage"; stage: "timeline" | "classify" | "match" | "register" | "terms" | "done"; detail?: string }
+  | { type: "log"; log: CallLogEntry };
+
+export interface ReadFailure { id: string; name: string; error: string }
+export interface Incident extends IncidentInput { classification: ClassifyItem | null }
+export interface CaseResult {
+  readings: Reading[];
+  failures: ReadFailure[];
+  events: TimelineEvent[];
+  duplicates: Duplicate[];
+  incidents: Incident[];
+  unclassified: string[];
+  counts: Counts;
+  matches: RuleMatch[];
+  droppedMatches: { rule_id: string; why: string }[];
+  /** Rules attached by code from facts it computed (for example the register result), not by the model. */
+  caseRules: { rule_id: string; reason: string }[];
+  register: RegisterResult | null;
+  terms: Terms | null;
+  /** Terms are model-extracted: the user must confirm them before the cost is final. */
+  cost: { result: CostResult; needsConfirmation: true } | null;
+  elapsedMs: number;
+  logs: CallLogEntry[];
+}
+
+async function pool<T>(n: number, jobs: (() => Promise<T>)[]): Promise<T[]> {
+  const res = new Array<T>(jobs.length); let i = 0;
+  await Promise.all(Array.from({ length: Math.max(1, n) }, async () => { while (i < jobs.length) { const k = i++; res[k] = await jobs[k](); } }));
+  return res;
+}
+const chunk = <T,>(a: T[], n: number) => Array.from({ length: Math.ceil(a.length / n) }, (_, i) => a.slice(i * n, i * n + n));
+const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+export async function runPipeline(images: PreparedImage[], form: CaseForm, deps: Deps): Promise<CaseResult> {
+  const now = deps.now ?? (() => performance.now());
+  const t0 = now();
+  const logs: CallLogEntry[] = [];
+  const emit = deps.onEvent ?? (() => {});
+  const note = (l?: CallLogEntry | null) => { if (l) { logs.push(l); emit({ type: "log", log: l }); } };
+
+  /** Network errors and 429/5xx are retried with backoff and jitter. Model/validation failures are returned as-is. */
+  async function call(path: string, body: unknown): Promise<any> {
+    let last: unknown;
+    for (let a = 0; a < 3; a++) {
+      try { const r = await deps.post(path, body); note(r?.log); return r; }
+      catch (e) { last = e; await sleep(400 * 2 ** a + Math.random() * 300); }
+    }
+    return { ok: false, error: String(last) };
+  }
+
+  // 1. Read each screenshot, in parallel
+  let done = 0;
+  const failures: ReadFailure[] = [];
+  const readings: Reading[] = [];
+  await pool(deps.concurrency ?? 12, images.map((img) => async () => {
+    const r = await call("/api/read", { image: img.dataUrl });
+    done++;
+    if (r.ok && r.data) {
+      const d = r.data as ScreenshotRead;
+      readings.push({ id: img.id, hash: img.hash, kind: d.kind, platform: d.platform, sender: d.sender, recipient: d.recipient, recipient_is_contact: d.recipient_is_contact, datetime: d.datetime, text: d.text, calls: d.calls, amounts_ngn: d.amounts_ngn, confidence: d.confidence });
+      emit({ type: "read", id: img.id, ok: true, done, total: images.length, reading: d });
+    } else {
+      failures.push({ id: img.id, name: img.name, error: r.error ?? "Couldn't read this screenshot." });
+      emit({ type: "read", id: img.id, ok: false, done, total: images.length });
+    }
+  }));
+  const order = new Map(images.map((im, i) => [im.id, i]));
+  readings.sort((a, b) => order.get(a.id)! - order.get(b.id)!);
+
+  // 2 + 4. Timeline, dedupe, counts (code)
+  emit({ type: "stage", stage: "timeline" });
+  const { events, duplicates } = buildTimeline(readings);
+  const counts = computeCounts(events);
+  const permissionIncidents: IncidentInput[] = readings.filter((r) => r.kind === "permission_screen").map((r) => ({
+    id: `${r.id}:perm`, type: "permission_screen", sender: null, at: null, to_contact: null,
+    text: `App permission screen. Visible text: ${(r.text ?? "").slice(0, 400)}`,
+  }));
+  const incidentInputs = [...buildIncidents(events), ...permissionIncidents];
+
+  // Terms extraction runs alongside classification: independent inputs.
+  const offer = readings.filter((r) => r.kind === "loan_offer").sort((a, b) => b.confidence - a.confidence)[0];
+  const offerImg = offer ? images.find((i) => i.id === offer.id) : undefined;
+  const termsP = offerImg ? (emit({ type: "stage", stage: "terms" }), call("/api/terms", { image: offerImg.dataUrl })) : Promise.resolve(null);
+  const registerP = form.app || form.company ? (emit({ type: "stage", stage: "register" }), call("/api/register", { app: form.app, company: form.company })) : Promise.resolve(null);
+
+  // 3. Classify in batches of up to 15
+  emit({ type: "stage", stage: "classify" });
+  const cls = new Map<string, ClassifyItem>();
+  await pool(4, chunk(incidentInputs, 15).map((batch) => async () => {
+    const r = await call("/api/classify", { incidents: batch });
+    if (r.ok) for (const x of r.data.results as ClassifyItem[]) cls.set(x.id, x);
+  }));
+  const incidents: Incident[] = incidentInputs.map((i) => ({ ...i, classification: cls.get(i.id) ?? null }));
+  const unclassified = incidents.filter((i) => !i.classification).map((i) => i.id);
+
+  // 5 + 6. Rule match (model), validated by code on the server
+  emit({ type: "stage", stage: "match" });
+  const matchInputs = incidents.filter((i) => i.classification).map((i) => ({ id: i.id, categories: i.classification!.categories, summary: i.classification!.summary }));
+  const matches: RuleMatch[] = []; const droppedMatches: { rule_id: string; why: string }[] = [];
+  await pool(2, chunk(matchInputs, 60).map((batch) => async () => {
+    const r = await call("/api/match", { incidents: batch });
+    if (r.ok) { matches.push(...r.data.matches); droppedMatches.push(...r.data.dropped); }
+  }));
+
+  // 7 + 8. Register and cost
+  const reg = await registerP;
+  const tr = await termsP;
+  const terms: Terms | null = tr?.ok ? tr.data : null;
+  let cost: CaseResult["cost"] = null;
+  if (terms) {
+    const repayments = terms.instalments.length ? terms.instalments : terms.total_repayable ? [terms.total_repayable] : [];
+    const due = terms.due_dates.map(parseWallTime).filter((d): d is string => !!d).sort().pop();
+    const days = due && form.loanDate ? daysBetween(form.loanDate, due) : NaN;
+    cost = { result: trueCost({ applied: terms.amount_applied ?? undefined, received: terms.amount_received ?? undefined, repayments, days }), needsConfirmation: true };
+  }
+  const known = deps.isKnownRule ?? isKnownRule;
+  const caseRules: CaseResult["caseRules"] = [];
+  if (reg?.ok && reg.data.kind === "not_found" && known("deon-25-4"))
+    caseRules.push({ rule_id: "deon-25-4", reason: "The lender was not found on the FCCPC register snapshot. The Regulations say a digital lender must be registered and licensed by the Commission, so check the lender's status with the FCCPC." });
+  emit({ type: "stage", stage: "done" });
+  return {
+    readings, failures, events, duplicates, incidents, unclassified, counts, matches, droppedMatches, caseRules,
+    register: reg?.ok ? reg.data : null, terms, cost, elapsedMs: now() - t0, logs,
+  };
+}
+
+/** Per-purpose summary for the Routing panel. */
+export function routingSummary(logs: CallLogEntry[]) {
+  const by = new Map<string, CallLogEntry[]>();
+  for (const l of logs) by.set(l.purpose, [...(by.get(l.purpose) ?? []), l]);
+  const p50 = (a: number[]) => [...a].sort((x, y) => x - y)[Math.floor(a.length / 2)] ?? 0;
+  return [...by].map(([purpose, ls]) => ({
+    purpose, calls: ls.length, failed: ls.filter((l) => !l.ok).length,
+    models: ls.reduce((m, l) => ((m[l.model] = (m[l.model] ?? 0) + 1), m), {} as Record<string, number>),
+    p50_latency_ms: Math.round(p50(ls.map((l) => l.latency_ms))),
+    tokens_per_s: Math.round(p50(ls.map((l) => l.tps))),
+    est_cost_usd: ls.some((l) => l.est_cost_usd != null) ? ls.reduce((a, l) => a + (l.est_cost_usd ?? 0), 0) : null,
+  }));
+}
