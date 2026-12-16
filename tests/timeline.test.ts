@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { buildTimeline, computeCounts, parseWallTime, type Reading } from "../lib/timeline";
+import { buildTimeline, computeCounts, formatPhone, parseWallTime, repairPhoneNumbers, type Reading } from "../lib/timeline";
 
 let n = 0;
 const msg = (o: Partial<Reading>): Reading => ({ id: `s${++n}`, hash: `h${n}`, kind: "message", sender: "0803 555 0142", recipient: null, recipient_is_contact: true, datetime: null, text: "x", calls: [], amounts_ngn: [], confidence: 1, ...o });
@@ -34,6 +34,22 @@ describe("dedupe", () => {
     ]);
     expect(t.events).toHaveLength(1);
     expect(t.duplicates[0].reason).toBe("same_sender_similar_text");
+  });
+  it("ignores forward wrappers and line breaks when comparing text", () => {
+    const body = "Good morning sir, your staff Chidi Eze is a thief who stole money from Kobo Bridge. Warn him.";
+    const t = buildTimeline([
+      msg({ text: `Forwarded\nFrom +234 803 555 0142:\n${body}`, datetime: "12 Dec 2026, 9:30 AM" }),
+      msg({ text: body.replace("is a thief", "is a\nthief"), datetime: "12 Dec 2026, 9:30 AM" }),
+    ]);
+    expect(t.events).toHaveLength(1);
+    expect(t.duplicates[0].reason).toBe("same_sender_similar_text");
+  });
+  it("does not treat two different forwarded messages as duplicates", () => {
+    const t = buildTimeline([
+      msg({ text: "Forwarded\nFrom +234 803 555 0142:\nChidi is a thief, pay Kobo Bridge now", datetime: "12 Dec 2026, 9:30 AM" }),
+      msg({ text: "Forwarded\nFrom +234 803 555 0142:\nWe will post your picture if you do not pay", datetime: "12 Dec 2026, 9:31 AM" }),
+    ]);
+    expect(t.events).toHaveLength(2);
   });
   it("keeps the same text more than 2 minutes apart, or from another sender, or different text", () => {
     const t = buildTimeline([
@@ -88,5 +104,47 @@ describe("counts", () => {
   });
   it("handles an empty case", () => {
     expect(computeCounts([])).toMatchObject({ messages: 0, calls: 0, daysSpan: 0, distinctContactsReached: 0 });
+  });
+});
+
+describe("phone number repair", () => {
+  it("snaps a number with a dropped digit to the valid number seen elsewhere", () => {
+    const m = repairPhoneNumbers(["0805 111 2233", "0805 111 2233", "0805 111 223", "0805 111 22333"]);
+    expect(m.get("0805 111 223")).toBe("0805 111 2233");
+    expect(m.get("0805 111 22333")).toBe("0805 111 2233");
+    expect(m.has("0805 111 2233")).toBe(false);
+  });
+  it("never merges two valid numbers that differ by one digit", () => {
+    expect(repairPhoneNumbers(["0805 111 2233", "0805 111 2234"]).size).toBe(0);
+  });
+  it("leaves an invalid number alone when no valid neighbour exists, and ignores names", () => {
+    expect(repairPhoneNumbers(["0805 111 223", "Recovery Kobo Bridge", null]).size).toBe(0);
+  });
+  it("does not guess when two valid numbers are equally close and equally frequent", () => {
+    expect(repairPhoneNumbers(["0805 111 2233", "0805 111 2234", "0805 111 223"]).size).toBe(0);
+  });
+  it("handles +234 numbers", () => {
+    expect(repairPhoneNumbers(["+234 803 555 0142", "+234 803 555 014"]).get("+234 803 555 014")).toBe("+234 803 555 0142");
+  });
+  it("is applied in the timeline and reported", () => {
+    const call = (n: string, dt: string) => msg({ kind: "call_log", text: null, calls: [{ number: n, datetime: dt, missed: true }] });
+    const t = buildTimeline([call("0805 111 2233", "14 Dec 2026, 9:00 AM"), call("0805 111 223", "14 Dec 2026, 10:00 AM")]);
+    expect(t.numberRepairs).toEqual([{ from: "0805 111 223", to: "0805 111 2233" }]);
+    expect(new Set(t.events.map((e) => e.sender))).toEqual(new Set(["0805 111 2233"]));
+  });
+});
+
+describe("phone formatting", () => {
+  it("gives every spelling of one number the same format", () => {
+    for (const v of ["08051112233", "0805-111-2233", "0805 111 2233", "+234 805 111 2233", "+2348051112233"]) expect(formatPhone(v)).toBe("0805 111 2233");
+  });
+  it("leaves names and invalid numbers alone", () => {
+    expect(formatPhone("Recovery Kobo Bridge")).toBe("Recovery Kobo Bridge");
+    expect(formatPhone("0805 111 223")).toBe("0805 111 223");
+  });
+  it("groups differently written numbers into one call group", () => {
+    const call = (n: string, dt: string) => msg({ kind: "call_log", text: null, calls: [{ number: n, datetime: dt, missed: true }] });
+    const t = buildTimeline([call("08051112233", "14 Dec 2026, 9:00 AM"), call("0805-111-2233", "14 Dec 2026, 10:00 AM"), call("+234 805 111 2233", "14 Dec 2026, 11:00 AM")]);
+    expect(new Set(t.events.map((e) => e.sender))).toEqual(new Set(["0805 111 2233"]));
   });
 });

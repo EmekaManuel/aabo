@@ -40,6 +40,20 @@ Built: `lib/schemas.ts` (zod for all four steps), `lib/prompts/*` (one file per 
 - Performance: the 40-screenshot target (under 20 s in Prompt 7) looks feasible for reads (c=12 to 24 earlier), but match (about 8 s) and classify (about 4 s) run after reads. Overlap or shrinking `rule_match` output is the first lever.
 - Known gaps: the model sometimes reads ₦ amounts only from the loan offer; screenshots are clean and synthetic; real screenshots (dark mode, blur, crops, mixed languages) are untested.
 
+## Prompt 4 (2026-12-16): sample case + end-to-end test: DONE
+- `fixtures/generate.ts` (seeded, deterministic) renders the **Kobo Bridge (sample)** case to `fixtures/sample-case/` (33 PNGs, 0.9 MB, every one stamped SAMPLE, light and dark chat themes, English and Pidgin) plus `ground-truth.json` computed from the same data: 12 contact-shaming messages to 9 contacts over Dec 10 to 15 (3 contacts hit twice), 4 threats ("police will arrest you", "we will post your picture", house/office visit, employer), 63 calls on Dec 13 to 15 from 5 numbers (34 contact events outside 08:00 to 20:00 in total, including night calls), loan offer (₦10,000 applied, ₦1,500 fee, ₦8,500 received, ₦13,000 due 19 Dec), permission screen, 2 duplicates (exact copy; same forwarded message re-screenshotted on the same phone, per decision 4). Run: `pnpm exec tsx fixtures/generate.ts`.
+- `tests/pipeline.e2e.test.ts`: runs the full pipeline with REAL model calls, only with `E2E=1` (`pnpm test:e2e`). Asserts: every screenshot read, both duplicates found, counts exact (messages 16, calls 63, contacts 9, outside-hours 34, span 6 days, per-day maps, 32 incidents), every call matches ground truth, cost exact (₦4,500, 2,760.5%), register "not found", category agreement ≥ 90%, no unverified rule (rules stamped dev-only in memory; the real rules.json is untouched), and < 60 s.
+- **Result: 8 of 8 consecutive runs pass** after fixes (33 screenshots, 38 to 39 model calls, 17 to 27 s wall time, category agreement 100%). Before the fixes only 2 of 8 passed. `pnpm test` (no E2E flag) passes 82 tests and skips the 9 e2e ones.
+
+Failures the e2e test found, and the fixes:
+1. **Dropped digit in phone numbers** ("0805 111 223"). Prompt now says to copy digits exactly, and `repairPhoneNumbers` snaps a wrong-length number to a valid number exactly one inserted or deleted digit away that appears elsewhere in the case. It never merges two valid numbers (substitutions are not repaired), never guesses on ties, and every repair is returned in `numberRepairs` for the UI to show. Limitation: a read that changes one digit to another is undetectable.
+2. **Inconsistent number formats** ("08051112233", "0805-111-2233", "+234 805 111 2233") split one caller into several call groups (incident counts 35 to 40 instead of 32). `formatPhone` now gives one format, `0805 111 2233`.
+3. **Forward wrappers** ("Forwarded / From +234…:") included by the model in one screenshot and not the other pushed text similarity under 0.9, so the re-screenshot duplicate was missed. Comparison now strips the wrapper and also treats a contained text of 20+ characters as the same.
+4. **Threat vs contact_shaming:** "Your employer and your family will know you are a thief" was classed as contact shaming. Classify prompt now says contact_shaming is for messages sent TO contacts, and a message to the borrower threatening to tell employer, family or contacts is a threat.
+5. **Missing incident in a classify reply** (1 of 8 runs): the pipeline now re-asks once for any incident the model left out.
+- Reminder: the two duplicate-related incident ids are kept under whichever file came first alphabetically (e.g. `d02-…:m`), not the original; the evidence pack and timeline should list duplicate screenshots under the kept incident.
+- Not covered by the test: `rule_match` quality beyond "no unverified ids" (the sample run in Prompt 3 looked sensible), real photos of screens, HEIC, very long chats.
+
 ## Measured numbers
 All with model `auto` on https://api.fireworks.ai/inference/v1.
 1. Text: served by `deepseek-v4p1-flash-1214-ultrafast` (p50 ~1.6s for a short call).

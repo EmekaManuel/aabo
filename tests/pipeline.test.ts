@@ -93,6 +93,21 @@ describe("pipeline (mocked API)", () => {
     expect(n).toBe(3);
     expect(r.failures).toHaveLength(1);
   }, 15000);
+  it("re-asks once for incidents the model left out of its classify reply", async () => {
+    const m = mockPost(); let first = true; const sizes: number[] = [];
+    const post = async (path: string, body: any) => {
+      if (path === "/api/classify") {
+        sizes.push(body.incidents.length);
+        const res: any = await m.post(path, body);
+        if (first) { first = false; res.data.results = res.data.results.slice(1); } // drop one
+        return res;
+      }
+      return m.post(path, body);
+    };
+    const r = await runPipeline([img("a"), img("b"), img("c")], {}, { post });
+    expect(sizes).toEqual([3, 1]);
+    expect(r.unclassified).toEqual([]);
+  });
   it("summarises routing per purpose", async () => {
     const m = mockPost();
     const r = await runPipeline([img("a"), img("b")], {}, { post: m.post });

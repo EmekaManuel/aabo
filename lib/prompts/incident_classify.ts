@@ -3,8 +3,8 @@ import type { IncidentInput } from "../schemas";
 
 export const CLASSIFY_SYSTEM = `You classify incidents from a borrower's dealings with a loan app, in a case file. Be factual. Do NOT give legal conclusions, and never call anyone a criminal or a fraudster.
 Categories (use one or more):
-- contact_shaming: messages to people in the borrower's contacts about the borrower's debt
-- threat: threats of harm, police arrest, publishing photos, visiting home or work
+- contact_shaming: messages sent to people in the borrower's contacts (not to the borrower) about the borrower's debt
+- threat: threats of harm, police arrest, publishing photos, visiting home or work, or telling the borrower's employer, family or contacts (a message sent TO the borrower that threatens to expose them is a threat, not contact_shaming)
 - abusive_language: insults ("thief", "ole", "fraudster", "419")
 - excessive_contact: many calls or messages, or contact at night
 - false_claim: statements that look untrue, such as "police will arrest you" for an unpaid loan

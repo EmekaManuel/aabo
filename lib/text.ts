@@ -15,3 +15,7 @@ export function similarity(a: string, b: string): number {
 
 export const normText = (s: string) =>
   s.toLowerCase().replace(/[^\p{L}\p{N}\s]/gu, " ").replace(/\s+/g, " ").trim();
+
+export function editDistance(a: string, b: string): number {
+  return Math.round((1 - similarity(a, b)) * Math.max(a.length, b.length));
+}

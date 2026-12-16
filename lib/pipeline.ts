@@ -1,6 +1,6 @@
 import type { CallLogEntry } from "./nexus";
 import type { PreparedImage } from "./browser-image";
-import { buildTimeline, computeCounts, parseWallTime, type Counts, type Duplicate, type Reading, type TimelineEvent } from "./timeline";
+import { buildTimeline, computeCounts, parseWallTime, type Counts, type Duplicate, type NumberRepair, type Reading, type TimelineEvent } from "./timeline";
 import { buildIncidents } from "./incidents";
 import { trueCost, daysBetween, type CostResult } from "./cost";
 import type { ClassifyItem, IncidentInput, RuleMatch, ScreenshotRead, Terms } from "./schemas";
@@ -29,6 +29,8 @@ export interface CaseResult {
   failures: ReadFailure[];
   events: TimelineEvent[];
   duplicates: Duplicate[];
+  /** Phone numbers that were corrected because a digit looked dropped or added. Show these to the user. */
+  numberRepairs: NumberRepair[];
   incidents: Incident[];
   unclassified: string[];
   counts: Counts;
@@ -90,7 +92,7 @@ export async function runPipeline(images: PreparedImage[], form: CaseForm, deps:
 
   // 2 + 4. Timeline, dedupe, counts (code)
   emit({ type: "stage", stage: "timeline" });
-  const { events, duplicates } = buildTimeline(readings);
+  const { events, duplicates, numberRepairs } = buildTimeline(readings);
   const counts = computeCounts(events);
   const permissionIncidents: IncidentInput[] = readings.filter((r) => r.kind === "permission_screen").map((r) => ({
     id: `${r.id}:perm`, type: "permission_screen", sender: null, at: null, to_contact: null,
@@ -111,6 +113,12 @@ export async function runPipeline(images: PreparedImage[], form: CaseForm, deps:
     const r = await call("/api/classify", { incidents: batch });
     if (r.ok) for (const x of r.data.results as ClassifyItem[]) cls.set(x.id, x);
   }));
+  // The model sometimes leaves an incident out of its reply. Ask once more for just those.
+  const left = incidentInputs.filter((i) => !cls.has(i.id));
+  if (left.length) {
+    const r = await call("/api/classify", { incidents: left.slice(0, 15) });
+    if (r.ok) for (const x of r.data.results as ClassifyItem[]) cls.set(x.id, x);
+  }
   const incidents: Incident[] = incidentInputs.map((i) => ({ ...i, classification: cls.get(i.id) ?? null }));
   const unclassified = incidents.filter((i) => !i.classification).map((i) => i.id);
 
@@ -140,7 +148,7 @@ export async function runPipeline(images: PreparedImage[], form: CaseForm, deps:
     caseRules.push({ rule_id: "deon-25-4", reason: "The lender was not found on the FCCPC register snapshot. The Regulations say a digital lender must be registered and licensed by the Commission, so check the lender's status with the FCCPC." });
   emit({ type: "stage", stage: "done" });
   return {
-    readings, failures, events, duplicates, incidents, unclassified, counts, matches, droppedMatches, caseRules,
+    readings, failures, events, duplicates, numberRepairs, incidents, unclassified, counts, matches, droppedMatches, caseRules,
     register: reg?.ok ? reg.data : null, terms, cost, elapsedMs: now() - t0, logs,
   };
 }

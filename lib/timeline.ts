@@ -1,4 +1,4 @@
-import { normText, similarity } from "./text";
+import { editDistance, normText, similarity } from "./text";
 
 export type Kind = "message" | "call_log" | "loan_offer" | "permission_screen" | "receipt" | "other";
 /** screenshot_read output plus ids added by code. `recipient` is an addition to the CLAUDE.md schema, needed to count distinct contacts. */
@@ -28,6 +28,7 @@ export interface TimelineEvent {
   text: string | null;
   missed?: boolean;
 }
+export interface NumberRepair { from: string; to: string }
 export interface Duplicate { id: string; duplicateOf: string; reason: "same_image" | "same_sender_similar_text" | "same_call" }
 
 const MONTHS = ["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"];
@@ -56,10 +57,55 @@ export function parseWallTime(raw: string | null | undefined): string | null {
   return `${date}T${p2(h)}:${p2(min)}`;
 }
 
+/** Text used only for comparing messages: strips "Forwarded" / "From <number>:" wrappers that models include inconsistently. */
+export function comparableText(t: string | null): string {
+  return normText(t ?? "").replace(/^forwarded\s+/, "").replace(/^from\s+[+\d\s]{6,}\s*/, "").trim();
+}
+function sameText(a: string, b: string): boolean {
+  const x = comparableText(a), y = comparableText(b);
+  if (!x || !y) return false;
+  const [short, long] = x.length <= y.length ? [x, y] : [y, x];
+  return similarity(x, y) >= 0.9 || (short.length >= 20 && long.includes(short));
+}
+const digitsOf = (s: string) => s.replace(/\D/g, "");
+const isPhoneLike = (s: string) => /^[+\d\s().-]+$/.test(s.trim()) && digitsOf(s).length >= 8;
+const local = (d: string) => (d.startsWith("234") ? "0" + d.slice(3) : d);
+const validNg = (d: string) => /^0\d{10}$/.test(local(d)) && (d.startsWith("0") ? d.length === 11 : d.length === 13);
+
+/**
+ * Models sometimes drop or add a digit when reading a phone number ("0805 111 223"). A Nigerian mobile number is 11 digits
+ * (or 13 with 234), so a number of the wrong length that is exactly one inserted or deleted digit away from a valid number
+ * seen elsewhere in the case is mapped to that number. Substitutions are never merged: two valid numbers stay separate.
+ */
+export function repairPhoneNumbers(values: (string | null)[]): Map<string, string> {
+  const freq = new Map<string, number>();
+  for (const v of values) if (v && isPhoneLike(v)) freq.set(v.trim(), (freq.get(v.trim()) ?? 0) + 1);
+  const valid = [...freq].filter(([v]) => validNg(digitsOf(v)));
+  const out = new Map<string, string>();
+  for (const [v] of freq) {
+    const d = local(digitsOf(v));
+    if (validNg(digitsOf(v))) continue;
+    const near = valid.filter(([w]) => { const e = local(digitsOf(w)); return Math.abs(e.length - d.length) === 1 && editDistance(d, e) === 1; });
+    if (!near.length) continue;
+    const top = Math.max(...near.map(([, n]) => n));
+    const best = near.filter(([, n]) => n === top);
+    if (best.length === 1) out.set(v, best[0][0]);
+  }
+  return out;
+}
+
+/** One display format per number, so "08051112233", "0805-111-2233" and "+234 805 111 2233" group together. */
+export function formatPhone(s: string): string {
+  const d = digitsOf(s);
+  if (!isPhoneLike(s) || !validNg(d)) return s.trim();
+  const l = local(d);
+  return `${l.slice(0, 4)} ${l.slice(4, 7)} ${l.slice(7)}`;
+}
+
 const minutes = (at: string) => Date.parse(at.length === 10 ? `${at}T00:00:00Z` : `${at}:00Z`) / 60_000;
 const normSender = (s: string | null) => (s ?? "").replace(/[^\p{L}\p{N}]/gu, "").toLowerCase();
 
-export function buildTimeline(readings: Reading[]): { events: TimelineEvent[]; duplicates: Duplicate[] } {
+export function buildTimeline(readings: Reading[]): { events: TimelineEvent[]; duplicates: Duplicate[]; numberRepairs: NumberRepair[] } {
   const duplicates: Duplicate[] = [];
   const seenHash = new Map<string, string>();
   const kept: Reading[] = [];
@@ -79,6 +125,10 @@ export function buildTimeline(readings: Reading[]): { events: TimelineEvent[]; d
     }
   }
 
+  const fixes = repairPhoneNumbers(candidates.map((c) => c.sender));
+  const numberRepairs = [...fixes].map(([from, to]) => ({ from, to }));
+  for (const c of candidates) { if (!c.sender) continue; c.sender = formatPhone(fixes.get(c.sender.trim()) ?? c.sender); }
+
   const events: TimelineEvent[] = [];
   for (const e of candidates) {
     const dup = events.find((o) => {
@@ -86,14 +136,14 @@ export function buildTimeline(readings: Reading[]): { events: TimelineEvent[]; d
       if (e.type === "call") return o.at && e.at && o.at === e.at && o.at.length > 10 && normSender(o.sender) === normSender(e.sender);
       if (!o.at || !e.at || o.at.length < 16 || e.at.length < 16) return false;
       return normSender(o.sender) === normSender(e.sender) && Math.abs(minutes(o.at) - minutes(e.at)) <= 2 &&
-        similarity(normText(o.text ?? ""), normText(e.text ?? "")) >= 0.9;
+        sameText(o.text ?? "", e.text ?? "");
     });
     if (dup) duplicates.push({ id: e.id, duplicateOf: dup.id, reason: e.type === "call" ? "same_call" : "same_sender_similar_text" });
     else events.push(e);
   }
 
   events.sort((a, b) => (a.at && b.at ? a.at.localeCompare(b.at) : a.at ? -1 : b.at ? 1 : 0));
-  return { events, duplicates };
+  return { events, duplicates, numberRepairs };
 }
 
 export interface Counts {
