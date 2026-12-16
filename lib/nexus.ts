@@ -29,11 +29,13 @@ export const BASE_URL = "https://api.fireworks.ai/inference/v1";
 export const PRICING_USD_PER_M: Record<string, { in: number; out: number }> = {};
 
 export function makeClient(): OpenAI {
-  const apiKey = process.env.FIREWORKS_API_KEY;
-  if (!apiKey) throw new Error("FIREWORKS_API_KEY is not set");
+  const apiKey = process.env.FIREWORKS_API_KEY ?? process.env.NEXUS_API_KEY;
+  if (!apiKey) throw new Error("FIREWORKS_API_KEY (or NEXUS_API_KEY) is not set");
   const defaultHeaders: Record<string, string> = {};
-  if (process.env.ANTHROPIC_API_KEY) defaultHeaders["x-anthropic-api-key"] = process.env.ANTHROPIC_API_KEY;
-  if (process.env.OPENAI_API_KEY) defaultHeaders["x-openai-api-key"] = process.env.OPENAI_API_KEY;
+  // Closed-model keys are only forwarded when explicitly enabled.
+  const closed = process.env.USE_CLOSED_MODELS === "1";
+  if (closed && process.env.ANTHROPIC_API_KEY) defaultHeaders["x-anthropic-api-key"] = process.env.ANTHROPIC_API_KEY;
+  if (closed && process.env.OPENAI_API_KEY) defaultHeaders["x-openai-api-key"] = process.env.OPENAI_API_KEY;
   return new OpenAI({ apiKey, baseURL: BASE_URL, defaultHeaders });
 }
 

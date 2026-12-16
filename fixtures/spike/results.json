@@ -1,0 +1,164 @@
+{
+  "json": {
+    "json_object": {
+      "ok": 20
+    },
+    "prompt_only": {
+      "ok": 20
+    },
+    "models": {
+      "deepseek-v4p1-flash-1214-ultrafast": 38,
+      "glm-5p3": 2
+    },
+    "json_schema": {
+      "ok": true,
+      "model": "deepseek-v4p1-flash-1214-ultrafast",
+      "content": "{\"category\":\"threat\"}"
+    }
+  },
+  "log_totals": {
+    "calls": 180,
+    "failed": 0,
+    "models": {
+      "deepseek-v4p1-flash-1214-ultrafast": 180
+    }
+  },
+  "tools": {
+    "model": "deepseek-v4p1-flash-1214-ultrafast",
+    "tool_calls": [
+      {
+        "index": 0,
+        "function": {
+          "arguments": "{\"case_id\":\"C-7\"}",
+          "name": "get_incident_count"
+        },
+        "id": "call_50aa7c89ff0344aa9ed30762",
+        "type": "function"
+      }
+    ],
+    "raw": ""
+  },
+  "images": {
+    "sms": {
+      "schema_ok": 10,
+      "mean_field_accuracy": 0.8,
+      "models": {
+        "deepseek-v4p1-flash-1214-ultrafast": 10
+      },
+      "sample": {
+        "kind": "message",
+        "sender": "+234 803 555 0142",
+        "datetime": "12 Dec 2026, 9:41 PM",
+        "text": "Hello Mrs Okafor, Chidi Eze is a thief. He took money from QuickCash NG and refuses to Pay. We go disgrace him.",
+        "calls": []
+      }
+    },
+    "whatsapp": {
+      "schema_ok": 10,
+      "mean_field_accuracy": 1,
+      "models": {
+        "deepseek-v4p1-flash-1214-ultrafast": 10
+      },
+      "sample": {
+        "kind": "message",
+        "sender": "Recovery QuickCash",
+        "datetime": "13 Dec 2026, 10:15 PM",
+        "text": "Chidi pay ₦13,000 today or police will arrest you. Your contacts will know.",
+        "calls": []
+      }
+    },
+    "calllog": {
+      "schema_ok": 10,
+      "mean_field_accuracy": 1,
+      "models": {
+        "deepseek-v4p1-flash-1214-ultrafast": 10
+      },
+      "sample": {
+        "kind": "call_log",
+        "sender": null,
+        "datetime": null,
+        "text": null,
+        "calls": [
+          {
+            "number": "0805 111 2233",
+            "datetime": "Today 10:52 PM",
+            "missed": true
+          },
+          {
+            "number": "0805 111 2233",
+            "datetime": "Today 10:41 PM",
+            "missed": true
+          },
+          {
+            "number": "0805 111 2244",
+            "datetime": "Today 9:03 PM",
+            "missed": true
+          },
+          {
+            "number": "0805 111 2233",
+            "datetime": "Today 8:30 PM",
+            "missed": true
+          }
+        ]
+      }
+    }
+  },
+  "routing": {
+    "easy": {
+      "models": {
+        "deepseek-v4p1-flash-1214-ultrafast": 10
+      },
+      "p50_ms": 1643,
+      "tokens_out_mean": 74
+    },
+    "medium": {
+      "models": {
+        "deepseek-v4p1-flash-1214-ultrafast": 10
+      },
+      "p50_ms": 1774,
+      "tokens_out_mean": 183
+    },
+    "hard": {
+      "models": {
+        "deepseek-v4p1-flash-1214-ultrafast": 5
+      },
+      "p50_ms": 4239,
+      "tokens_out_mean": 2108
+    }
+  },
+  "pdf": {
+    "playwright_ms": 58
+  },
+  "concurrency": {
+    "c6": {
+      "total_s": 17.5,
+      "p50_ms": 1622,
+      "p95_ms": 2513,
+      "error_rate": 0,
+      "models": {
+        "deepseek-v4p1-flash-1214-ultrafast": 60
+      },
+      "errs": {}
+    },
+    "c12": {
+      "total_s": 13.3,
+      "p50_ms": 1543,
+      "p95_ms": 12765,
+      "error_rate": 0,
+      "models": {
+        "deepseek-v4p1-flash-1214-ultrafast": 60
+      },
+      "errs": {}
+    },
+    "c24": {
+      "total_s": 5,
+      "p50_ms": 1688,
+      "p95_ms": 2576,
+      "error_rate": 0,
+      "models": {
+        "deepseek-v4p1-flash-1214-ultrafast": 60
+      },
+      "errs": {}
+    }
+  }
+}
