@@ -2,7 +2,7 @@
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
-import { useApp, reset, loadSample, start } from "@/lib/store";
+import { useApp, reset, loadSample, loadChatSample, start } from "@/lib/store";
 import { DISCLAIMER, OWE_LINE, RULES_CHECKED_ON } from "@/lib/status";
 import { fmtWhen } from "@/lib/format";
 import { Icon, type IconName } from "./ds/Icon";
@@ -107,7 +107,10 @@ export function AppShell({ children }: { children: ReactNode }) {
 
   return (
     <div className="min-h-screen lg:grid lg:grid-cols-[232px_1fr]">
-      <CommandMenu extra={[{ id: "sample", label: "Try with a sample case", group: "Actions", icon: "play", run: async () => { await loadSample(); start(); router.push("/run"); } }]} />
+      <CommandMenu extra={[
+        { id: "sample", label: "Try the sample case (screenshots)", group: "Actions", icon: "play", run: async () => { await loadSample(); start(); router.push("/run"); } },
+        { id: "sample-chat", label: "Try the sample WhatsApp chat", group: "Actions", icon: "message", run: async () => { await loadChatSample(); start(); router.push("/run"); } },
+      ]} />
       <aside className="sticky top-0 hidden h-screen border-r border-line bg-bg lg:block"><Sidebar /></aside>
       {drawer && (
         <div className="fixed inset-0 z-50 bg-black/50 lg:hidden" onClick={() => setDrawer(false)}>

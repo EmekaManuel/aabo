@@ -5,14 +5,13 @@ import { DISCLAIMER, OWE_LINE, RULES_CHECKED_ON } from "@/lib/status";
 import { fmtWhen } from "@/lib/format";
 import { Logo, LogoMark, ButtonLink, Button, Status } from "@/components/ds/primitives";
 import { ThemeToggle, CommandMenu } from "@/components/ds/chrome";
-import { useSample } from "./StartPanel";
+import { SampleMenu } from "./SampleMenu";
 import { openStart } from "./StartModal";
 
 const LINKS = [["How it works", "/#how"], ["Rules", "/#rules"], ["Nexus", "/#nexus"], ["Privacy", "/#trust"], ["FAQ", "/#faq"]] as const;
 
 export function SiteHeader() {
   const app = useApp();
-  const sample = useSample();
   return (
     <header className="sticky top-0 z-40 border-b border-line bg-bg/80 backdrop-blur-md">
       <CommandMenu />
@@ -26,7 +25,7 @@ export function SiteHeader() {
           <span className="hidden sm:contents">
             {app.result
               ? <ButtonLink href="/case" variant="secondary">Open your case</ButtonLink>
-              : <Button variant="ghost" icon="play" onClick={sample.run} loading={sample.busy}>Try the sample</Button>}
+              : <SampleMenu variant="ghost" label="Try the sample" align="end" />}
           </span>
           <Button variant="primary" onClick={openStart}>Start your case</Button>
         </div>

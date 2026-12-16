@@ -16,7 +16,8 @@ const shot = (name: string, full = true) => pg.screenshot({ path: `${out}/${tag}
 
 await pg.goto("http://localhost:3100/");
 await shot("1-start-empty");
-await pg.getByRole("button", { name: "Try with a sample case" }).click();
+await pg.getByRole("button", { name: "Try with a sample case" }).first().click();
+await pg.getByRole("menuitem", { name: /Screenshots/ }).click();
 await pg.waitForURL("**/run");
 await pg.waitForTimeout(2500);
 await shot("2-run-reading", false);

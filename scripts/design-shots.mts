@@ -30,6 +30,7 @@ await pg.keyboard.press("Escape");
 await pg.locator("footer").screenshot({ path: `${out}/${tag}-sec-footer.png` });
 if (withApp) {
   await pg.getByRole("button", { name: "Try with a sample case" }).first().click();
+  await pg.getByRole("menuitem", { name: /Screenshots/ }).click();
   await pg.waitForURL("**/run");
   await pg.waitForTimeout(3500);
   await shot("02-run-live", false);

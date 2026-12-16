@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { useApp, addFiles, removeShot, setForm, start, loadSample, loadChatSample, setChatAgent, removeChat } from "@/lib/store";
 import { Icon } from "@/components/ds/Icon";
 import { Button, Field, Eyebrow, Segmented } from "@/components/ds/primitives";
+import { SampleMenu } from "./SampleMenu";
 
 export function useSample() {
   const router = useRouter();
@@ -23,8 +24,6 @@ export function StartPanel({ bare = false }: { bare?: boolean }) {
   const router = useRouter();
   const fileRef = useRef<HTMLInputElement>(null);
   const [over, setOver] = useState(false);
-  const sample = useSample();
-  const chatSample = useChatSample();
   const chat = app.chat;
   const ready = app.shots.filter((s) => s.status !== "preparing" && s.status !== "unsupported").length;
   const preparing = app.shots.some((s) => s.status === "preparing");
@@ -48,11 +47,8 @@ export function StartPanel({ bare = false }: { bare?: boolean }) {
             <input ref={fileRef} type="file" accept="image/*,.zip,.txt,application/zip,text/plain" multiple hidden onChange={(e) => { addFiles([...(e.target.files ?? [])]); e.target.value = ""; }} />
             <div className="mt-5 flex flex-wrap justify-center gap-2">
               <Button icon="image" onClick={() => fileRef.current?.click()}>Choose files</Button>
-              <Button variant="ghost" icon="play" onClick={sample.run} loading={sample.busy}>{sample.busy ? "Loading sample…" : "Try with a sample case"}</Button>
+              <SampleMenu variant="ghost" />
             </div>
-            <button onClick={chatSample.run} disabled={chatSample.busy} className="mt-3 inline-flex items-center gap-1.5 text-[12.5px] text-fg-3 underline decoration-line-strong underline-offset-4 transition hover:text-fg">
-              <Icon name="message" size={13} />{chatSample.busy ? "Loading the sample chat…" : "Or try a sample WhatsApp chat"}
-            </button>
           </div>
           {app.chatError && <p role="alert" className="mt-3 flex items-start gap-2 text-[13px] text-warn-ink"><Icon name="alert" size={14} className="mt-0.5 shrink-0" />{app.chatError}</p>}
           {chat && (
