@@ -142,7 +142,7 @@ Each step is a separate request so Nexus Auto routes it independently. The brows
 - **No invented law.** The model can only reference `rule_id`s from `rules.json`. Unverified rules are excluded at load time. Test this.
 - **Validate every model output** with zod; retry once; otherwise mark "couldn't read" and show it.
 - **Privacy:** screenshots are processed in the browser session and sent one at a time to our API, which forwards them to Fireworks for processing. No database, no server disk writes. "Delete everything" clears it all. Contacts' numbers masked by default. Be honest in the README that content goes to Fireworks (and Anthropic/OpenAI if closed models are enabled) for processing.
-- **Fair to lenders:** the demo uses a **fictional lender** ("QuickCash NG (sample)") with sample screenshots, or real screenshots only with the borrower's written consent and the lender's name blurred in the video. Never publicly accuse a real named company in the video or README.
+- **Fair to lenders:** the demo uses a **fictional lender** ("Kobo Bridge (sample)") with sample screenshots, or real screenshots only with the borrower's written consent and the lender's name blurred in the video. Never publicly accuse a real named company in the video or README.
 - **Secrets** in server env only. `.env` never committed; `.env.example` with blanks.
 - **Tests** for: cost calculator, deadline calculator, register matching, rule validation (an unknown or unverified rule id is rejected), placeholder enforcement, dedupe.
 
@@ -166,7 +166,7 @@ Calm, protective, serious, not alarming. Off-white `#F7F5F0` / dark `#121413`. T
 
 ## Demo data
 
-- **Sample case (main demo and "Try with a sample case"):** a fictional borrower "Chidi (sample)" and fictional lender "QuickCash NG (sample)". Generator script renders realistic screenshots from HTML (SMS, WhatsApp, call log, loan offer, permission screen), each stamped SAMPLE: 12 shaming messages to 9 different contacts over 6 days, 4 threats including "police will arrest you", 63 calls in 3 days including after 10pm, a loan offer of ₦10,000 with ₦1,500 deducted upfront and ₦13,000 due in 7 days, a permission screen asking for contacts.
+- **Sample case (main demo and "Try with a sample case"):** a fictional borrower "Chidi (sample)" and fictional lender "Kobo Bridge (sample)". Generator script renders realistic screenshots from HTML (SMS, WhatsApp, call log, loan offer, permission screen), each stamped SAMPLE: 12 shaming messages to 9 different contacts over 6 days, 4 threats including "police will arrest you", 63 calls in 3 days including after 10pm, a loan offer of ₦10,000 with ₦1,500 deducted upfront and ₦13,000 due in 7 days, a permission screen asking for contacts.
 - **Real case (optional, makes the video stronger):** a person who agrees in writing to share their screenshots and appear or be described in the video. Blur the lender's name and all contacts' names and numbers in the video.
 - Never commit real screenshots or numbers to the repo.
 

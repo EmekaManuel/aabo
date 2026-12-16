@@ -109,7 +109,7 @@ Commit, update PROGRESS.md, stop and report.
 ```text
 Read CLAUDE.md "Demo data" and PROGRESS.md.
 
-Build fixtures/generate.ts: renders realistic screenshots from HTML with Playwright, each stamped "SAMPLE", for the fictional borrower "Chidi (sample)" and fictional lender "QuickCash NG (sample)":
+Build fixtures/generate.ts: renders realistic screenshots from HTML with Playwright, each stamped "SAMPLE", for the fictional borrower "Chidi (sample)" and fictional lender "Kobo Bridge (sample)":
 - 12 shaming messages sent to 9 different contacts over 6 days (SMS and WhatsApp styles, as forwarded by contacts), in English and Pidgin.
 - 4 threats to the borrower, including "police will arrest you" and "we will post your picture".
 - Call logs: 63 calls in 3 days from 5 numbers, including some after 10pm.
@@ -186,7 +186,7 @@ Read CLAUDE.md, PROGRESS.md and the codebase.
 
 1. Re-check the current status of the DEON Regulations and the date of the register snapshot from official sources. Update the status banner, rules.json "verified_on" only if a human re-verifies, and PROGRESS.md.
 2. README.md: one-line pitch; GIF of the timeline; the problem (3 sentences); what Aabo is and isn't (not legal advice, doesn't help avoid debts, fair wording about lenders); how it works (pipeline table); how Aabo uses Fireworks Nexus (every call uses model "auto", purposes, Routing panel screenshot with real numbers, any pinned step and why); the rule library and how rules are verified; privacy (what is sent where, nothing stored, delete button, honest about Fireworks processing); sources (official links); limits; run locally; built during the Fireworks Ultra-fast Buildathon, Dec 14–20 2026.
-3. Fill in the inputs of the project's demo-video-master-prompt.md for Aabo (protagonist: a borrower whose church group received "thief" messages, played with consent or described; wow moment: 40 screenshots in, in ~10 seconds a dated evidence pack with "Not found on the FCCPC register" and "Real cost: 2,760% a year"; contrast beat: a phone full of shame vs a folder of evidence and a complaint ready to send). Rules: I speak in my own voice, no AI voiceover; the lender in the video is the fictional "QuickCash NG (sample)" or blurred; show the Routing panel ~8 seconds; show the disclaimer.
+3. Fill in the inputs of the project's demo-video-master-prompt.md for Aabo (protagonist: a borrower whose church group received "thief" messages, played with consent or described; wow moment: 40 screenshots in, in ~10 seconds a dated evidence pack with "Not found on the FCCPC register" and "Real cost: 2,760% a year"; contrast beat: a phone full of shame vs a folder of evidence and a complaint ready to send). Rules: I speak in my own voice, no AI voiceover; the lender in the video is the fictional "Kobo Bridge (sample)" or blurred; show the Routing panel ~8 seconds; show the disclaimer.
 4. Submission checklist for HackerSquad: live URL, public repo, video link set to "anyone with the link", Indie track, the Nexus account email used, and anything in the submission guide (I'll paste it).
 
 Commit, update PROGRESS.md, stop and report.
