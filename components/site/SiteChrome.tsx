@@ -46,7 +46,7 @@ export function SiteFooter({ sources }: { sources: { label: string; href: string
         </div>
         <FooterCol title="Product" links={[{ label: "Start your case", href: "#start" }, { label: "How it works", href: "#how" }, { label: "Ask Aabo", href: "/ask" }, { label: "FAQ", href: "#faq" }]} />
         <FooterCol title="Official sources" links={sources} external />
-        <FooterCol title="Built with" links={[{ label: "Fireworks Nexus Auto", href: "#nexus" }, { label: "Fireworks Ultra-fast Buildathon, Dec 2026", href: "#nexus" }]} />
+        <FooterCol title="Built with" links={[{ label: "Fireworks Nexus Auto", href: "https://fireworks.ai/product/nexus" }, { label: "Fireworks Ultra-fast Buildathon, Dec 2026", href: "https://ultra-fast-buildathon.fireworks.ai/dashboard/full-week-unlock" }]} />
       </div>
       <div className="border-t border-line">
         <div className="mx-auto flex max-w-[1200px] flex-col gap-2 px-4 py-5 text-[12px] text-fg-3 sm:px-6 md:flex-row md:items-center md:justify-between">
