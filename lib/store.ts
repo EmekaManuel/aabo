@@ -9,7 +9,7 @@ import type { RegisterResult } from "./register";
 import { initialTerms, type Override, type TermsState } from "./view";
 
 export type ShotStatus = "preparing" | "ready" | "waiting" | "ok" | "low" | "failed" | "unsupported";
-export interface Shot { id: string; name: string; dataUrl: string; hash: string; status: ShotStatus; error?: string }
+export interface Shot { id: string; name: string; dataUrl: string; hash: string; status: ShotStatus; error?: string; readAt?: string }
 export interface Form { app: string; company: string; loanDate: string; state: string; complained: "yes" | "no" | ""; complainedOn: string }
 export type Phase = "idle" | "reading" | "analysing" | "done" | "error";
 
@@ -31,12 +31,16 @@ export interface State {
   maskContacts: boolean;
   error: string | null;
   sampleLoaded: boolean;
+  drafts: Partial<Record<"lender" | "fccpc" | "ndpc" | "contacts", { subject?: string; body?: string; english?: string; pidgin?: string; source: "model" | "template" }>>;
+  lenderEmail: string;
+  ndpcEmail: string;
+  firstComplaintSent: boolean;
 }
 
 const emptyForm: Form = { app: "", company: "", loanDate: "", state: "", complained: "", complainedOn: "" };
 const initial: State = {
   shots: [], form: emptyForm, phase: "idle", stage: "", liveReadings: [], logs: [], startedAt: null, readMs: null, totalMs: null,
-  result: null, overrides: {}, terms: null, feesShown: null, registerOverride: null, maskContacts: true, error: null, sampleLoaded: false,
+  result: null, overrides: {}, terms: null, feesShown: null, registerOverride: null, maskContacts: true, error: null, sampleLoaded: false, drafts: {}, lenderEmail: "", ndpcEmail: "", firstComplaintSent: false,
 };
 
 let state: State = initial;
@@ -108,7 +112,7 @@ export async function start() {
       onEvent: (e) => {
         if (token !== runToken) return;
         if (e.type === "read") {
-          setShot(e.id, e.ok ? { status: (e.reading?.confidence ?? 1) < 0.6 ? "low" : "ok" } : { status: "failed", error: "Couldn't read this screenshot." });
+          setShot(e.id, e.ok ? { status: (e.reading?.confidence ?? 1) < 0.6 ? "low" : "ok", readAt: new Date().toISOString() } : { status: "failed", error: "Couldn't read this screenshot." });
           if (e.ok && e.reading) {
             const s = byId.get(e.id)!, d = e.reading;
             set((st) => ({ liveReadings: [...st.liveReadings, { id: e.id, hash: s.hash, kind: d.kind, platform: d.platform, sender: d.sender, recipient: d.recipient, recipient_is_contact: d.recipient_is_contact, datetime: d.datetime, text: d.text, calls: d.calls, amounts_ngn: d.amounts_ngn, confidence: d.confidence }] }));
@@ -144,3 +148,8 @@ export function reset() {
   readCache.clear();
   set({ ...initial, shots: [] });
 }
+
+// ---- Prompt 6: drafts, contact emails and Ask
+export function setDraftsState(p: Partial<Pick<State, "drafts" | "lenderEmail" | "ndpcEmail" | "firstComplaintSent">>) { set(p as Partial<State>); }
+export function addLog(l: CallLogEntry) { set((s) => ({ logs: [...s.logs, l] })); }
+export { fetchPost };

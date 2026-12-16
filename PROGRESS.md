@@ -121,3 +121,25 @@ Verdict: **GO WITH CHANGES** (legal side: rules unverified, see above; Nexus sid
 1. Save the rule verification fields in rules/rules.json (see above).
 2. Human verifies rules and fills verified_by / verified_on.
 3. Pick a new fictional lender name.
+
+---
+
+# Prompt 6: drafts, evidence pack, Ask Aabo (done 2026-12-16)
+
+## Built
+- **Drafts** (`lib/drafts.ts`, `lib/draft-client.ts`, `app/api/draft`, `lib/prompts/draft_docs.ts`): the model writes `{{PLACEHOLDER}}` text; code fills every number, date, amount and citation. Any digit outside a placeholder, unknown placeholder, missing required placeholder or forbidden word (illegal, criminal, fraud...) is rejected, retried once, then a code template is used. The request carries only placeholder names and plain facts, never case values. 4 drafts: lender, FCCPC, NDPC, contacts (English + Pidgin). Real-model check: 5/5 and 3/3 per kind passed validation.
+- **FCCPC letter lock:** draft is shown, but copy/download/email stay off until the later of Reg 22(d) +48h and Guidelines +14 days from the first complaint date. The sample case cannot unlock it today (harassment 10-15 Dec).
+- **Evidence pack** (`lib/pdf/*`, client-side `@react-pdf/renderer`, Inter fonts in `public/fonts`): cover numbers, register result, status banner, timeline with thumbnails, rule cards with quotes/links/verified-on, cost working, both complaint timelines, appendix of originals with SHA-256 and read time. Black-and-white safe, disclaimer and page numbers in the footer of every page. Contacts masked by default, toggle for a full copy. Real download from the browser worked (707 KB for 33 screenshots).
+- **Ask Aabo** (`lib/ask.ts`, `lib/ask-tools.ts`, `app/api/ask`): the model calls tools (get_case_summary, list_incidents, get_rule, get_cost, get_deadlines) that run in the browser on the user's case; final JSON `{answer, cited_rules, case_facts, no_rule}`. Code rejects unknown rule ids, forbidden words and numbers not in tool results or the question; shows the fixed "I don't have a rule for that..." when no_rule; adds the OWE_LINE to any "not pay" question.
+- Nav has Documents and Ask. All new calls log to the Routing panel.
+- Tests: 130 passed, 9 skipped (e2e).
+
+## Ask: 10 real questions (all routed to deepseek flash)
+Boss, complain, sue for ₦5m (no rule), just not pay (owe line kept), message contacts, when to write to FCCPC (30 Dec), true cost (2,761%), allowed to lend (register fact, no "illegal"), police arrest (no rule), France capital (no rule). All correct. 3-9 s each, one outlier of 60 s (upstream stall).
+
+## Gaps / decisions
+- Support line omitted (unverified). NDPC address is user-entered with an "unverified" hint.
+- Reload loses drafts and the case by design.
+- PDF quirks found: page-level `lineHeight` breaks fixed render text in react-pdf; footer is a single fixed Text.
+- Upstream latency was high during the UI run (ping 5.8 s), reading took >120 s once; Prompt 7 must handle this.
+- Drafts say "roughly" nothing numeric; check wording again in a human read before the video.

@@ -7,7 +7,7 @@ import { DISCLAIMER, OWE_LINE } from "@/lib/status";
 import { RoutingPanel } from "./RoutingPanel";
 import { btnGhost } from "./ui";
 
-const NAV = [{ href: "/case", label: "Case" }, { href: "/timeline", label: "Timeline" }, { href: "/routing", label: "Routing" }];
+const NAV = [{ href: "/case", label: "Case" }, { href: "/timeline", label: "Timeline" }, { href: "/documents", label: "Documents" }, { href: "/ask", label: "Ask" }, { href: "/routing", label: "Routing" }];
 
 export function AppShell({ children }: { children: ReactNode }) {
   const app = useApp();

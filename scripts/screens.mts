@@ -20,7 +20,7 @@ await pg.getByRole("button", { name: "Try with a sample case" }).click();
 await pg.waitForURL("**/run");
 await pg.waitForTimeout(2500);
 await shot("2-run-reading", false);
-await pg.getByRole("link", { name: /See your case/ }).waitFor({ timeout: 120_000 });
+await pg.getByRole("link", { name: /See your case/ }).waitFor({ timeout: 300_000 });
 await shot("3-run-done");
 
 await pg.getByRole("link", { name: /See your case/ }).click();
@@ -46,6 +46,21 @@ await pg.getByRole("link", { name: "Routing" }).first().click();
 await pg.waitForURL("**/routing");
 await pg.waitForTimeout(300);
 await shot("8-routing");
+
+await pg.getByRole("link", { name: "Documents" }).first().click();
+await pg.waitForURL("**/documents");
+await pg.getByRole("button", { name: "Write all four drafts" }).click();
+await pg.waitForFunction(() => document.querySelectorAll("textarea").length >= 5, null, { timeout: 90_000 });
+await shot("9-documents");
+const [dl] = await Promise.all([pg.waitForEvent("download", { timeout: 60_000 }), pg.getByRole("button", { name: "Download evidence pack" }).click()]);
+await dl.saveAs(`${out}/${tag}-pack.pdf`);
+console.log("pdf saved", dl.suggestedFilename());
+await pg.getByRole("link", { name: "Ask" }).first().click();
+await pg.waitForURL("**/ask");
+await pg.getByRole("button", { name: "Can they call my boss?" }).click();
+await pg.getByText(/Rules? |rule|contacts/).first().waitFor({ timeout: 90_000 });
+await pg.waitForTimeout(8000);
+await shot("10-ask");
 
 // delete everything
 await pg.getByRole("button", { name: "Delete everything" }).click();
