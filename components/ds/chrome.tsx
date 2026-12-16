@@ -42,14 +42,13 @@ export function CommandMenu({ extra = [] }: { extra?: Item[] }) {
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") { e.preventDefault(); setOpen((o) => !o); }
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") { e.preventDefault(); setQ(""); setI(0); setOpen((o) => !o); }
       else if (e.key === "Escape") setOpen(false);
     };
-    const onOpen = () => setOpen(true);
+    const onOpen = () => { setQ(""); setI(0); setOpen(true); };
     window.addEventListener("keydown", onKey); window.addEventListener("aabo-command", onOpen);
     return () => { window.removeEventListener("keydown", onKey); window.removeEventListener("aabo-command", onOpen); };
   }, []);
-  useEffect(() => { if (open) { setQ(""); setI(0); setTimeout(() => inputRef.current?.focus(), 0); } }, [open]);
 
   const go = (href: string) => () => router.push(href);
   const base: Item[] = [
@@ -78,7 +77,7 @@ export function CommandMenu({ extra = [] }: { extra?: Item[] }) {
       <div role="dialog" aria-label="Command menu" className="w-full max-w-lg overflow-hidden rounded-xl border border-line bg-surface shadow-[0_24px_64px_-12px_rgb(0_0_0/0.6)]" onClick={(e) => e.stopPropagation()}>
         <div className="flex items-center gap-2.5 border-b border-line px-4">
           <Icon name="search" size={16} className="text-fg-3" />
-          <input ref={inputRef} value={q} onChange={(e) => { setQ(e.target.value); setI(0); }} placeholder="Go to a page, or type a question…" aria-label="Search"
+          <input ref={inputRef} autoFocus value={q} onChange={(e) => { setQ(e.target.value); setI(0); }} placeholder="Go to a page, or type a question…" aria-label="Search"
             onKeyDown={(e) => { if (e.key === "ArrowDown") { e.preventDefault(); setI((x) => Math.min(items.length - 1, x + 1)); } if (e.key === "ArrowUp") { e.preventDefault(); setI((x) => Math.max(0, x - 1)); } if (e.key === "Enter") pick(i); }}
             className="h-12 flex-1 bg-transparent text-[14px] text-fg outline-none placeholder:text-fg-3" />
           <Kbd>esc</Kbd>

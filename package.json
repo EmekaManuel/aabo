@@ -9,7 +9,8 @@
     "start": "next start",
     "test": "vitest run",
     "typecheck": "tsc --noEmit",
-    "test:e2e": "E2E=1 vitest run tests/pipeline.e2e.test.ts"
+    "test:e2e": "E2E=1 vitest run tests/pipeline.e2e.test.ts",
+    "check:links": "tsx scripts/link-check.mts"
   },
   "keywords": [],
   "author": "",
