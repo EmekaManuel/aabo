@@ -118,7 +118,8 @@ export async function start() {
             set((st) => ({ liveReadings: [...st.liveReadings, { id: e.id, hash: s.hash, kind: d.kind, platform: d.platform, sender: d.sender, recipient: d.recipient, recipient_is_contact: d.recipient_is_contact, datetime: d.datetime, text: d.text, calls: d.calls, amounts_ngn: d.amounts_ngn, confidence: d.confidence }] }));
           }
           if (e.done === e.total) set({ readMs: performance.now() - t0, phase: "analysing" });
-        } else if (e.type === "log") set((st) => ({ logs: [...st.logs, e.log] }));
+        } else if (e.type === "busy") set({ stage: "The service is busy, retrying" });
+        else if (e.type === "log") set((st) => ({ logs: [...st.logs, e.log] }));
         else if (e.type === "stage") set({ stage: { timeline: "Building the timeline", classify: "Sorting incidents", match: "Matching rules", register: "Checking the register", terms: "Reading loan terms", done: "Done" }[e.stage] });
       },
     });

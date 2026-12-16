@@ -1,0 +1,12 @@
+import "dotenv/config";
+import { readFileSync, readdirSync } from "node:fs";
+import { POST } from "../app/api/read/route.ts";
+const dir = process.argv[2], conc = +(process.argv[3] ?? 20);
+const files = readdirSync(dir).filter((f) => f.endsWith(".jpg")).sort();
+const urls = files.map((f) => "data:image/jpeg;base64," + readFileSync(`${dir}/${f}`).toString("base64"));
+const lat: number[] = [], tok: number[] = [], kinds: string[] = []; let fail = 0, i = 0;
+const t0 = Date.now();
+await Promise.all(Array.from({ length: conc }, async () => { while (i < urls.length) { const k = i++; const r = await (await POST(new Request("http://l", { method: "POST", body: JSON.stringify({ image: urls[k] }) }))).json(); if (!r.ok) fail++; else kinds[k] = r.data.kind + "|" + (r.data.calls?.length ?? 0) + "|" + (r.data.text?.length ?? 0); lat.push(r.log?.latency_ms ?? 0); tok.push(r.log?.tokens_out ?? 0); } }));
+lat.sort((a, b) => a - b);
+console.log(`${dir.split("/").pop()} conc=${conc}: wall ${((Date.now() - t0) / 1000).toFixed(1)}s, p50 ${Math.round(lat[lat.length >> 1])}ms, max ${Math.round(lat.at(-1)!)}ms, mean tok out ${Math.round(tok.reduce((a, b) => a + b, 0) / tok.length)}, fails ${fail}`);
+console.log(JSON.stringify(kinds));

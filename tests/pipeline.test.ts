@@ -1,4 +1,4 @@
-import { describe, it, expect } from "vitest";
+import { describe, it, expect, vi } from "vitest";
 import { runPipeline, routingSummary } from "../lib/pipeline";
 import type { PreparedImage } from "../lib/browser-image";
 import { ScreenshotReadSchema, ClassifySchema, TermsSchema, RuleMatchSchema } from "../lib/schemas";
@@ -89,10 +89,14 @@ describe("pipeline (mocked API)", () => {
   });
   it("retries network errors then gives up without throwing", async () => {
     let n = 0;
-    const r = await runPipeline([img("a")], {}, { post: async () => { n++; throw new Error("net"); } });
-    expect(n).toBe(3);
+    vi.useFakeTimers();
+    const p = runPipeline([img("a")], {}, { post: async () => { n++; throw new Error("net"); } });
+    await vi.runAllTimersAsync();
+    const r = await p;
+    vi.useRealTimers();
+    expect(n).toBe(5);
     expect(r.failures).toHaveLength(1);
-  }, 15000);
+  });
   it("re-asks once for incidents the model left out of its classify reply", async () => {
     const m = mockPost(); let first = true; const sizes: number[] = [];
     const post = async (path: string, body: any) => {

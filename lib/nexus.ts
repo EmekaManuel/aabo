@@ -43,7 +43,8 @@ export function makeClient(): OpenAI {
   const closed = process.env.USE_CLOSED_MODELS === "1";
   if (closed && process.env.ANTHROPIC_API_KEY) defaultHeaders["x-anthropic-api-key"] = process.env.ANTHROPIC_API_KEY;
   if (closed && process.env.OPENAI_API_KEY) defaultHeaders["x-openai-api-key"] = process.env.OPENAI_API_KEY;
-  return new OpenAI({ apiKey, baseURL: BASE_URL, defaultHeaders });
+  // 30 s timeout and one SDK retry (which honours 429 Retry-After): stalls of 60 to 250 s were seen upstream, and a hung call must not eat the route's 60 s budget.
+  return new OpenAI({ apiKey, baseURL: BASE_URL, defaultHeaders, timeout: 30_000, maxRetries: 1 });
 }
 
 export interface CallArgs<T> {
@@ -53,6 +54,8 @@ export interface CallArgs<T> {
   tools?: OpenAI.Chat.ChatCompletionTool[];
   model?: string; // default "auto"; only override for a pinned step recorded in PROGRESS.md
   responseFormat?: OpenAI.Chat.ChatCompletionCreateParams["response_format"];
+  /** Fireworks reasoning control. Measured in Prompt 7: "none" cuts about 800 hidden reasoning tokens per extraction call (5.8 s to 2.3 s). */
+  reasoningEffort?: "none" | "low" | "medium" | "high";
 }
 
 export interface CallResult<T> {
@@ -91,7 +94,8 @@ export async function callModel<T = unknown>(
         messages,
         tools: args.tools,
         response_format: args.responseFormat,
-      });
+        ...(args.reasoningEffort ? { reasoning_effort: args.reasoningEffort } : {}),
+      } as OpenAI.Chat.ChatCompletionCreateParamsNonStreaming);
     } catch (e) {
       const latency_ms = performance.now() - t0;
       const log: CallLogEntry = {
@@ -100,7 +104,7 @@ export async function callModel<T = unknown>(
       };
       callLog.push(log);
       last = { data: null, raw: "", model: "error", message: null, error: String(e), log };
-      continue;
+      break; // the client retries with backoff; looping here could exceed the route's time limit
     }
     const latency_ms = performance.now() - t0;
     const msg = res.choices[0]?.message ?? null;

@@ -13,7 +13,7 @@ export async function POST(req: Request) {
   if (!Array.isArray(incidents) || incidents.length === 0 || incidents.length > 80) return json({ ok: false, error: "Send 1 to 80 incidents." }, 400);
   const rules = listRules().map((r) => ({ id: r.id, title: r.title, applies_when: r.applies_when }));
   if (!rules.length) return json({ ok: true, data: { matches: [], dropped: [], note: "No verified rules are loaded." }, log: null });
-  const r = await callModel({ purpose: "rule_match", schema: RuleMatchSchema, messages: matchMessages(incidents, rules) });
+  const r = await callModel({ purpose: "rule_match", schema: RuleMatchSchema, reasoningEffort: "none", messages: matchMessages(incidents, rules) });
   if (!r.data) return json({ ok: false, error: "Couldn't match rules.", log: r.log });
   const { kept, dropped } = validateMatches(r.data.matches, incidents, rules, isKnownRule);
   if (dropped.length) console.warn(`[match] dropped ${dropped.length} model match(es):`, dropped.map((d) => d.why).join("; "));

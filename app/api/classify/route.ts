@@ -10,7 +10,7 @@ export async function POST(req: Request) {
   const incidents: IncidentInput[] | undefined = body?.incidents;
   if (!Array.isArray(incidents) || incidents.length === 0 || incidents.length > 15) return json({ ok: false, error: "Send 1 to 15 incidents." }, 400);
   const clipped = incidents.map((i) => ({ ...i, text: String(i.text ?? "").slice(0, 1500) }));
-  const r = await callModel({ purpose: "incident_classify", schema: ClassifySchema, messages: classifyMessages(clipped) });
+  const r = await callModel({ purpose: "incident_classify", schema: ClassifySchema, reasoningEffort: "none", messages: classifyMessages(clipped) });
   if (!r.data) return json({ ok: false, error: "Couldn't classify these incidents.", log: r.log });
   const ids = new Set(clipped.map((i) => i.id));
   const results = r.data.results.filter((x) => ids.has(x.id));

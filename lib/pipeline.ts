@@ -21,6 +21,7 @@ export interface Deps {
 }
 export type PipelineEvent =
   | { type: "read"; id: string; ok: boolean; done: number; total: number; reading?: ScreenshotRead }
+  | { type: "busy"; attempt: number }
   | { type: "stage"; stage: "timeline" | "classify" | "match" | "register" | "terms" | "done"; detail?: string }
   | { type: "log"; log: CallLogEntry };
 
@@ -67,12 +68,21 @@ export async function runPipeline(images: PreparedImage[], form: CaseForm, deps:
 
   /** Network errors and 429/5xx are retried with backoff and jitter. Model/validation failures are returned as-is. */
   async function call(path: string, body: unknown): Promise<any> {
-    let last: unknown;
-    for (let a = 0; a < 3; a++) {
-      try { const r = await deps.post(path, body); note(r?.log); return r; }
-      catch (e) { last = e; await sleep(400 * 2 ** a + Math.random() * 300); }
+    let last: any = { ok: false, error: "Couldn't reach the service." };
+    for (let a = 0; a < 5; a++) {
+      try {
+        const r = await deps.post(path, body);
+        note(r?.log);
+        // model "error" in the log means the upstream call itself failed (429, timeout, network): retry. Validation failures are not retried here.
+        if (r?.ok === false && r.log?.model === "error") { last = r; throw new Error("upstream"); }
+        return r;
+      } catch (e) {
+        if (a === 4) break;
+        emit({ type: "busy", attempt: a + 1 });
+        await sleep(Math.min(8000, 500 * 2 ** a) + Math.random() * 500);
+      }
     }
-    return { ok: false, error: String(last) };
+    return last?.ok === false ? last : { ok: false, error: "The service is busy. Try again in a minute." };
   }
 
   // 1. Read each screenshot, in parallel
