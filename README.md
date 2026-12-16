@@ -8,7 +8,7 @@ Aabo reads a borrower's screenshots, builds a timeline of who was contacted and 
 |---|---|
 | Live demo | https://aabo-virid.vercel.app |
 | Demo video | TODO(video link) |
-| Repo | TODO(public repo URL) |
+| Repo | https://github.com/EmekaManuel/aabo |
 | Sample case and its ground truth | [`fixtures/sample-case/`](fixtures/sample-case/) |
 | Build log with every measurement | [`PROGRESS.md`](PROGRESS.md) |
 
